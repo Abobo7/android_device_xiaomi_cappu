@@ -35,6 +35,7 @@ TARGET_KERNEL_ARCH := arm64
 TARGET_KERNEL_HEADER_ARCH := arm64
 TARGET_KERNEL_SOURCE := kernel/xiaomi/cappu
 TARGET_KERNEL_CONFIG := lineageos_cappu_defconfig
+TARGET_KERNEL_CLANG_COMPILE := false
 
 # Partition Layout (system verified 655360 * 4096 = 2684354560 bytes)
 BOARD_FLASH_BLOCK_SIZE := 131072

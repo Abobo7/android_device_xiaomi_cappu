@@ -5,14 +5,9 @@
  *   2. libGLESv1_CM_mtk.so & libGLESv2_mtk.so reference TQMCleanUpBufferQueue.
  */
 #include <stdint.h>
+#include <utils/String8.h>
 
 namespace android {
-
-class String8 {
-public:
-    String8();
-    explicit String8(const char* o);
-};
 
 class CallStack {
 public:
