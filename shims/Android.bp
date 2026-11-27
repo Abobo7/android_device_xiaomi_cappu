@@ -1,0 +1,10 @@
+cc_library_shared {
+    name: "libshim_cappu",
+    srcs: ["libshim_cappu.cpp"],
+    shared_libs: [
+        "liblog",
+        "libutils",
+    ],
+    compile_multilib: "both",
+    vendor_available: true,
+}

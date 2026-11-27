@@ -1,0 +1,291 @@
+import /vendor/etc/init/hw/init.connectivity.rc
+import /vendor/etc/init/hw/init.project.rc
+import /vendor/etc/init/hw/init.mt8173.usb.rc
+
+on early-init
+    mount debugfs debugfs /sys/kernel/debug
+    chmod 0755 /sys/kernel/debug
+
+on init
+    mkdir /protect_f 0771 system system
+    mkdir /protect_s 0771 system system
+    mkdir /persist 0771 system system
+    mkdir /nvdata 0771 system system
+    mkdir /cust 0771 system system
+    chown root system /proc/lk_env
+    chmod 0660 /proc/lk_env
+
+on early-fs
+    mkdir /dev/block/platform/mtk-msdc.0
+    symlink ../soc/11230000.mmc /dev/block/platform/mtk-msdc.0/11230000.MSDC0
+
+on fs
+    write /proc/bootprof "INIT:Mount_START"
+    mkdir /dev/block/platform/mtk-msdc.0
+    symlink ../soc/11230000.mmc /dev/block/platform/mtk-msdc.0/11230000.MSDC0
+    mount_all /vendor/etc/fstab.mt8173 --early
+    swapon_all /vendor/etc/fstab.mt8173
+    chown root system /dev/block/platform/soc/11230000.mmc/by-name/frp
+    chmod 0660 /dev/block/platform/soc/11230000.mmc/by-name/frp
+    write /proc/bootprof "INIT:Mount_END"
+
+on late-fs
+    mount_all /vendor/etc/fstab.mt8173 --late
+
+on post-fs
+    chown system system /proc/bootprof
+    chown root system /proc/mtprof/cputime
+    chown root system /proc/mtprof/reboot_pid
+    chown system system /protect_f
+    chmod 0770 /protect_f
+    chown system system /protect_s
+    chmod 0770 /protect_s
+
+on post-fs-data
+    chown system system /persist
+    chmod 0771 /persist
+    restorecon_recursive /persist
+
+    chown root system /nvdata
+    chmod 0771 /nvdata
+    symlink /nvdata /data/nvram
+    mkdir /nvdata/media 0771 media audio
+    restorecon_recursive /nvdata
+
+    mkdir /data/key_provisioning 0770 system system
+    mkdir /data/drm/wv 0770 drm system
+    mkdir /data/misc/rtc 0770 system system
+    mkdir /data/misc/sensor 0774 system system
+    mkdir /data/misc/akmd 0770 system system
+    mkdir /data/.tp 0775 system system
+
+    # Watchdog & M4U / CMDQ / Display / VCodec
+    write /proc/wdk "0 20 30"
+    chmod 0444 /dev/m4u
+    setrlimit 8 -1 -1
+    chmod 0640 /dev/mtk_cmdq
+    chown system system /dev/mtk_cmdq
+    chmod 0660 /dev/graphics/fb0
+    chown system graphics /dev/graphics/fb0
+    chmod 0660 /dev/mtk_disp_mgr
+    chown system graphics /dev/mtk_disp_mgr
+    chmod 0660 /dev/mtkfb_vsync
+    chown system graphics /dev/mtkfb_vsync
+    chmod 0766 /dev/sw_sync
+    chown system graphics /dev/sw_sync
+    chmod 0444 /dev/mtk_disp
+    chmod 0660 /dev/mt-mdp
+    chown system media /dev/mt-mdp
+    chmod 0660 /dev/MTK_SMI
+    chown media media /dev/MTK_SMI
+    mknod /dev/Vcodec c 160 0
+    chmod 0660 /dev/Vcodec
+    chown media system /dev/Vcodec
+    chmod 0660 /dev/sec
+    chown root system /dev/sec
+    mknod /dev/devmap c 196 0
+    chmod 0440 /dev/devmap
+    chown root system /dev/devmap
+
+    # Sensors (BMI160 + AKM09912 + CM3232)
+    chmod 0660 /dev/hwmsensor
+    chmod 0660 /dev/msensor
+    chmod 0660 /dev/gsensor
+    chmod 0660 /dev/als_ps
+    chmod 0660 /dev/gyroscope
+    chmod 0660 /dev/aal_als
+    chown system system /dev/hwmsensor
+    chown system system /dev/msensor
+    chown system system /dev/gsensor
+    chown radio system /dev/als_ps
+    chown system system /dev/gyroscope
+    chown system system /dev/aal_als
+
+    # Camera (OV13855 rear + OV5675 front)
+    chmod 0660 /dev/camera-sysram
+    chmod 0660 /dev/camera-isp
+    chmod 0660 /dev/camera-fdvt
+    chmod 0660 /dev/camera-pipemgr
+    chmod 0660 /dev/kd_camera_hw
+    chmod 0660 /dev/kd_camera_flashlight
+    chmod 0660 /dev/kd_camera_hw_bus2
+    chmod 0660 /dev/FM50AF
+    chmod 0660 /dev/CAM_CAL_DRV
+    chown system camera /dev/camera-sysram
+    chown system camera /dev/camera-isp
+    chown system camera /dev/camera-fdvt
+    chown system camera /dev/camera-pipemgr
+    chown system camera /dev/kd_camera_hw
+    chown system camera /dev/kd_camera_flashlight
+    chown system camera /dev/kd_camera_hw_bus2
+    chown system camera /dev/FM50AF
+    chown system camera /dev/CAM_CAL_DRV
+
+    start kisd
+    start rpmb_svc
+
+    # Sensor sysfs permissions (m_acc_misc / m_mag_misc / m_gyro_misc / m_alsps_misc)
+    chmod 0660 /sys/class/misc/m_acc_misc/accenablenodata
+    chmod 0660 /sys/class/misc/m_acc_misc/accactive
+    chmod 0660 /sys/class/misc/m_acc_misc/accdelay
+    chmod 0660 /sys/class/misc/m_acc_misc/accbatch
+    chmod 0660 /sys/class/misc/m_acc_misc/accflush
+    chown system system /sys/class/misc/m_acc_misc/accenablenodata
+    chown system system /sys/class/misc/m_acc_misc/accactive
+    chown system system /sys/class/misc/m_acc_misc/accdelay
+    chown system system /sys/class/misc/m_acc_misc/accbatch
+    chown system system /sys/class/misc/m_acc_misc/accflush
+
+    chmod 0660 /sys/class/misc/m_mag_misc/magactive
+    chmod 0660 /sys/class/misc/m_mag_misc/magdelay
+    chmod 0660 /sys/class/misc/m_mag_misc/magbatch
+    chmod 0660 /sys/class/misc/m_mag_misc/magflush
+    chmod 0660 /sys/class/misc/m_mag_misc/magoactive
+    chmod 0660 /sys/class/misc/m_mag_misc/magodelay
+    chmod 0660 /sys/class/misc/m_mag_misc/magobatch
+    chmod 0660 /sys/class/misc/m_mag_misc/magoflush
+    chown system system /sys/class/misc/m_mag_misc/magactive
+    chown system system /sys/class/misc/m_mag_misc/magdelay
+    chown system system /sys/class/misc/m_mag_misc/magbatch
+    chown system system /sys/class/misc/m_mag_misc/magflush
+    chown system system /sys/class/misc/m_mag_misc/magoactive
+    chown system system /sys/class/misc/m_mag_misc/magodelay
+    chown system system /sys/class/misc/m_mag_misc/magobatch
+    chown system system /sys/class/misc/m_mag_misc/magoflush
+
+    chmod 0660 /sys/class/misc/m_gyro_misc/gyroenablenodata
+    chmod 0660 /sys/class/misc/m_gyro_misc/gyroactive
+    chmod 0660 /sys/class/misc/m_gyro_misc/gyrodelay
+    chmod 0660 /sys/class/misc/m_gyro_misc/gyrobatch
+    chmod 0660 /sys/class/misc/m_gyro_misc/gyroflush
+    chown system system /sys/class/misc/m_gyro_misc/gyroenablenodata
+    chown system system /sys/class/misc/m_gyro_misc/gyroactive
+    chown system system /sys/class/misc/m_gyro_misc/gyrodelay
+    chown system system /sys/class/misc/m_gyro_misc/gyrobatch
+    chown system system /sys/class/misc/m_gyro_misc/gyroflush
+
+    chmod 0660 /sys/class/misc/m_alsps_misc/alsactive
+    chmod 0660 /sys/class/misc/m_alsps_misc/alsdelay
+    chmod 0660 /sys/class/misc/m_alsps_misc/alsbatch
+    chmod 0660 /sys/class/misc/m_alsps_misc/alsflush
+    chown system system /sys/class/misc/m_alsps_misc/alsactive
+    chown system system /sys/class/misc/m_alsps_misc/alsdelay
+    chown system system /sys/class/misc/m_alsps_misc/alsbatch
+    chown system system /sys/class/misc/m_alsps_misc/alsflush
+
+on boot
+    write /proc/sys/vm/dirty_writeback_centisecs 300
+    chmod 0660 /sys/power/autosleep
+    chmod 0664 /sys/class/backlight/lcd-backlight/brightness
+    chown system system /sys/class/backlight/lcd-backlight/brightness
+    chown system system /sys/class/leds/button-backlight/brightness
+    chmod 0664 /sys/class/leds/button-backlight/brightness
+
+    # PowerVR GX6250 GED & HMP Hotplug
+    chown system system /sys/kernel/debug/ged/hal/fps_upper_bound
+    chmod 0660 /sys/kernel/debug/ged/hal/fps_upper_bound
+    chown system system /sys/kernel/debug/ged/hal/vsync_offset_level
+    chmod 0660 /sys/kernel/debug/ged/hal/vsync_offset_level
+    chown system system /sys/kernel/debug/ged/hal/event_notify
+    chmod 0660 /sys/kernel/debug/ged/hal/event_notify
+    chown system system /sys/kernel/debug/ged/hal/custom_upbound_gpu_freq
+    chmod 0660 /sys/kernel/debug/ged/hal/custom_upbound_gpu_freq
+    chown system system /sys/kernel/debug/ged/hal/custom_boost_gpu_freq
+    chmod 0660 /sys/kernel/debug/ged/hal/custom_boost_gpu_freq
+
+    chown system system /proc/hps/num_base_perf_serv
+    chmod 0660 /proc/hps/num_base_perf_serv
+    chown system system /proc/hps/num_limit_power_serv
+    chmod 0660 /proc/hps/num_limit_power_serv
+    chown system system /proc/hps/down_threshold
+    chmod 0660 /proc/hps/down_threshold
+    chown system system /proc/hps/up_threshold
+    chmod 0660 /proc/hps/up_threshold
+
+on property:ro.board.platform=mt8173
+    chown system system /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq
+    chmod 0660 /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq
+    write /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq 1300000
+
+# PowerVR Rogue GX6250 DDK 1.7@4167538 user-space init
+service pvrsrvctl /vendor/bin/pvrsrvctl --no-module --start
+    class core
+    user root
+    group root
+    oneshot
+
+service nvram_daemon /vendor/bin/nvram_daemon
+    class main
+    user root
+    group system
+    oneshot
+
+service NvRAMAgent /vendor/bin/nvram_agent_binder
+    class main
+    user system
+    group system
+
+service kisd /vendor/bin/kisd
+    class main
+    user root
+    group system drmrpc
+
+service rpmb_svc /vendor/bin/rpmb_svc
+    class main
+    user root
+    group system
+
+service pq /vendor/bin/pq
+    class main
+    user system
+    group system graphics
+
+service aal /vendor/bin/aal
+    class main
+    user system
+    group system graphics
+
+service guiext-server /vendor/bin/guiext-server
+    class main
+    user system
+    group system graphics
+
+service MtkCodecService /vendor/bin/MtkCodecService
+    class main
+    user system
+    group audio media sdcard_r
+
+service thermal_manager /vendor/bin/thermal_manager
+    class main
+    user root
+    group system
+    oneshot
+
+service thermal /vendor/bin/thermal
+    class main
+    user system
+    group system
+
+service thermald /vendor/bin/thermald
+    class main
+    user system
+    group system
+
+service msensord /vendor/bin/msensord
+    class main
+    oneshot
+
+service akmd09911 /vendor/bin/akmd09911
+    class main
+    user system
+    group system misc input
+
+service orientationd /vendor/bin/orientationd
+    class main
+    user system
+    group system input
+
+service geomagneticd /vendor/bin/geomagneticd
+    class main
+    user system
+    group system input

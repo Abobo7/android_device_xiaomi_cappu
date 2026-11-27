@@ -1,0 +1,19 @@
+# Display & PowerVR GX6250 (gralloc.mt8173.img.so verified in stock /vendor/lib64/hw/)
+ro.sf.lcd_density=320
+ro.sf.hwrotation=0
+ro.opengles.version=196610
+ro.hardware.gralloc=mt8173.img
+
+# Wi-Fi & Radio (Wi-Fi-only tablet)
+wifi.interface=wlan0
+wifi.direct.interface=p2p0
+wifi.tethering.interface=ap0
+ro.radio.noril=yes
+ro.carrier=wifi-only
+
+# Camera & MediaTek Platform Properties
+camera.disable_zsl_mode=1
+ro.mediatek.platform=MT8173
+ro.mtk_key_manager_kb_path=1
+ro.sys.sdcardfs=true
+persist.sys.usb.config=mtp,adb

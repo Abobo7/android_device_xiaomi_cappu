@@ -1,0 +1,28 @@
+# Android 10 System-as-Root fstab for Xiaomi Mi Pad 3 (cappu / mt8173)
+# Derived from official V10.2.1.0.NCICNXM fstab.mt8173 (11230000.MSDC0)
+# <src>                                                           <mnt_point>  <type>  <mnt_flags and options>                                      <fs_mgr_flags>
+/dev/block/platform/soc/11230000.mmc/by-name/system               /            ext4    ro,barrier=1                                                 wait,first_stage_mount
+/dev/block/platform/soc/11230000.mmc/by-name/userdata    /data        ext4    noatime,nosuid,nodev,noauto_da_alloc,errors=panic            wait,check,reservedsize=128M,encryptable=/dev/block/platform/soc/11230000.mmc/by-name/metadata
+/dev/block/platform/soc/11230000.mmc/by-name/cache       /cache       ext4    noatime,nosuid,nodev,noauto_da_alloc,discard                 wait,check
+/dev/block/platform/soc/11230000.mmc/by-name/protect1    /protect_f   ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
+/dev/block/platform/soc/11230000.mmc/by-name/protect2    /protect_s   ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
+/dev/block/platform/soc/11230000.mmc/by-name/nvdata      /nvdata      ext4    noatime,nosuid,nodev,noauto_da_alloc,discard                 wait,check,formattable
+/dev/block/platform/soc/11230000.mmc/by-name/persist     /persist     ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable
+/dev/block/platform/soc/11230000.mmc/by-name/cust        /cust        ext4    ro,noatime,nosuid,nodev                                      wait
+/dev/block/platform/soc/11230000.mmc/by-name/frp         /persistent  emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/nvram       /nvram       emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/proinfo     /proinfo     emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/lk          /bootloader  emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/para        /misc        emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/boot        /boot        emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/recovery    /recovery    emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/logo        /logo        emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/expdb       /expdb       emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/secro       /secro       emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/seccfg      /seccfg      emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/tee1        /tee1        emmc    defaults                                                     defaults
+/dev/block/platform/soc/11230000.mmc/by-name/tee2        /tee2        emmc    defaults                                                     defaults
+
+# USB OTG & 2GB ZRAM Swap
+/devices/soc/11270000.usb*                                        auto         vfat    defaults                                                     voldmanaged=usbotg:auto
+/dev/block/zram0                                                  none         swap    defaults                                                     zramsize=2147483648,max_comp_streams=4
