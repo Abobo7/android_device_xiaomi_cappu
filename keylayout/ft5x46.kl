@@ -1,0 +1,11 @@
+# Xiaomi Mi Pad 3 (cappu) FocalTech FT5x46 touchscreen & capacitive keys
+# Hardware scancodes emitted by ft5x46_ts at y=2108:
+#   x=90  -> 139 (Recents / App Switch)
+#   x=270 -> 102 (Home)
+#   x=450 -> 158 (Back)
+#   wake  -> 143 (Wakeup)
+
+key 139   APP_SWITCH        VIRTUAL
+key 102   HOME              VIRTUAL
+key 158   BACK              VIRTUAL
+key 143   WAKEUP

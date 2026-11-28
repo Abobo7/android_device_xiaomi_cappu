@@ -171,13 +171,103 @@ on post-fs-data
     chown system system /sys/class/misc/m_alsps_misc/alsbatch
     chown system system /sys/class/misc/m_alsps_misc/alsflush
 
+    # Bosch BMI160 (gsensor / gyroscope) & AKM09912 (msensor) driver sysfs nodes
+    chmod 0660 /sys/bus/platform/drivers/gsensor/acc_odr
+    chmod 0660 /sys/bus/platform/drivers/gsensor/acc_op_mode
+    chmod 0660 /sys/bus/platform/drivers/gsensor/acc_range
+    chmod 0660 /sys/bus/platform/drivers/gsensor/bmi_value
+    chmod 0660 /sys/bus/platform/drivers/gsensor/chipinfo
+    chmod 0660 /sys/bus/platform/drivers/gsensor/cpsdata
+    chmod 0660 /sys/bus/platform/drivers/gsensor/cpsopmode
+    chmod 0660 /sys/bus/platform/drivers/gsensor/cpsrange
+    chmod 0660 /sys/bus/platform/drivers/gsensor/cpsbandwidth
+    chmod 0660 /sys/bus/platform/drivers/gsensor/delay
+    chmod 0660 /sys/bus/platform/drivers/gsensor/sensordata
+    chmod 0660 /sys/bus/platform/drivers/gsensor/fifo_bytecount
+    chmod 0660 /sys/bus/platform/drivers/gsensor/fifo_data_frame
+    chmod 0660 /sys/bus/platform/drivers/gsensor/fifo_data_sel
+    chmod 0660 /sys/bus/platform/drivers/gsensor/fifo_header_en
+    chmod 0660 /sys/bus/platform/drivers/gsensor/fifo_mode
+    chmod 0660 /sys/bus/platform/drivers/gsensor/fifo_framecount
+    chown system system /sys/bus/platform/drivers/gsensor/acc_odr
+    chown system system /sys/bus/platform/drivers/gsensor/acc_op_mode
+    chown system system /sys/bus/platform/drivers/gsensor/acc_range
+    chown system system /sys/bus/platform/drivers/gsensor/bmi_value
+    chown system system /sys/bus/platform/drivers/gsensor/chipinfo
+    chown system system /sys/bus/platform/drivers/gsensor/cpsdata
+    chown system system /sys/bus/platform/drivers/gsensor/cpsopmode
+    chown system system /sys/bus/platform/drivers/gsensor/cpsrange
+    chown system system /sys/bus/platform/drivers/gsensor/cpsbandwidth
+    chown system system /sys/bus/platform/drivers/gsensor/delay
+    chown system system /sys/bus/platform/drivers/gsensor/sensordata
+    chown system system /sys/bus/platform/drivers/gsensor/fifo_bytecount
+    chown system system /sys/bus/platform/drivers/gsensor/fifo_data_frame
+    chown system system /sys/bus/platform/drivers/gsensor/fifo_data_sel
+    chown system system /sys/bus/platform/drivers/gsensor/fifo_header_en
+    chown system system /sys/bus/platform/drivers/gsensor/fifo_mode
+    chown system system /sys/bus/platform/drivers/gsensor/fifo_framecount
+
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/rawdata
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/gyro_op_mode
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/gyro_range
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/gyro_odr
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/fifo_enable
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/cpsopmode
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/cpsrange
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/cpsbandwidth
+    chmod 0660 /sys/bus/platform/drivers/gyroscope/sensordata
+    chown system system /sys/bus/platform/drivers/gyroscope/rawdata
+    chown system system /sys/bus/platform/drivers/gyroscope/gyro_op_mode
+    chown system system /sys/bus/platform/drivers/gyroscope/gyro_range
+    chown system system /sys/bus/platform/drivers/gyroscope/gyro_odr
+    chown system system /sys/bus/platform/drivers/gyroscope/fifo_enable
+    chown system system /sys/bus/platform/drivers/gyroscope/cpsopmode
+    chown system system /sys/bus/platform/drivers/gyroscope/cpsrange
+    chown system system /sys/bus/platform/drivers/gyroscope/cpsbandwidth
+    chown system system /sys/bus/platform/drivers/gyroscope/sensordata
+
+    chmod 0660 /sys/bus/platform/drivers/msensor/cpsdata
+    chmod 0660 /sys/bus/platform/drivers/msensor/cpsopmode
+    chmod 0660 /sys/bus/platform/drivers/msensor/cpsreptxy
+    chmod 0660 /sys/bus/platform/drivers/msensor/cpsreptz
+    chmod 0660 /sys/bus/platform/drivers/msensor/sensordata
+    chmod 0660 /sys/bus/platform/drivers/msensor/rawdata
+    chmod 0660 /sys/bus/platform/drivers/msensor/op_mode
+    chown system system /sys/bus/platform/drivers/msensor/cpsdata
+    chown system system /sys/bus/platform/drivers/msensor/cpsopmode
+    chown system system /sys/bus/platform/drivers/msensor/cpsreptxy
+    chown system system /sys/bus/platform/drivers/msensor/cpsreptz
+    chown system system /sys/bus/platform/drivers/msensor/sensordata
+    chown system system /sys/bus/platform/drivers/msensor/rawdata
+    chown system system /sys/bus/platform/drivers/msensor/op_mode
+
 on boot
     write /proc/sys/vm/dirty_writeback_centisecs 300
     chmod 0660 /sys/power/autosleep
     chmod 0664 /sys/class/backlight/lcd-backlight/brightness
     chown system system /sys/class/backlight/lcd-backlight/brightness
+    chmod 0664 /sys/class/leds/lcd-backlight/brightness
+    chown system system /sys/class/leds/lcd-backlight/brightness
     chown system system /sys/class/leds/button-backlight/brightness
     chmod 0664 /sys/class/leds/button-backlight/brightness
+    chown system system /sys/class/leds/button-backlight/trigger
+    chmod 0664 /sys/class/leds/button-backlight/trigger
+
+    # KTD2026 white/RGB breathing indicator LED permissions
+    chown system system /sys/class/leds/green/brightness
+    chmod 0664 /sys/class/leds/green/brightness
+    chown system system /sys/class/leds/green/blink
+    chmod 0664 /sys/class/leds/green/blink
+    chown system system /sys/class/leds/green/trigger
+    chmod 0664 /sys/class/leds/green/trigger
+    chown system system /sys/class/leds/red/brightness
+    chmod 0664 /sys/class/leds/red/brightness
+    chown system system /sys/class/leds/red/blink
+    chmod 0664 /sys/class/leds/red/blink
+    chown system system /sys/class/leds/blue/brightness
+    chmod 0664 /sys/class/leds/blue/brightness
+    chown system system /sys/class/leds/blue/blink
+    chmod 0664 /sys/class/leds/blue/blink
 
     # PowerVR GX6250 GED & HMP Hotplug
     chown system system /sys/kernel/debug/ged/hal/fps_upper_bound

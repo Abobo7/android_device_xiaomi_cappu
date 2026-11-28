@@ -1,0 +1,16 @@
+cc_library_shared {
+    name: "lights.mt8173",
+    relative_install_path: "hw",
+    proprietary: true,
+    srcs: ["lights.c"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+    ],
+    header_libs: ["libhardware_headers"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}

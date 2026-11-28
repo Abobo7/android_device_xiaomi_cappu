@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- LED capabilities: LIGHTS_PULSATING_LED (8) | LIGHTS_BATTERY_LED (64) = 72 -->
+    <integer name="config_deviceLightCapabilities">72</integer>
+
+    <!-- Hardware keys: Home (1) | Back (2) | AppSwitch (16) | Volume (64) = 83 -->
+    <integer name="config_deviceHardwareKeys">83</integer>
+    <integer name="config_deviceHardwareWakeKeys">64</integer>
+</resources>

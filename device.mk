@@ -29,6 +29,10 @@ PRODUCT_COPY_FILES += \
 # Audio Policy XML Configuration & XInclude Tables
 PRODUCT_COPY_FILES +=     $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml     $(LOCAL_PATH)/audio/playback_audio.sh:system/bin/playback_audio.sh     $(LOCAL_PATH)/audio/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml     frameworks/av/services/audiopolicy/config/a2dp_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/a2dp_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
 
+# Capacitive Touch & Touchscreen Keylayout
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/keylayout/ft5x46.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/ft5x46.kl
+
 # First-Stage Ramdisk fstab & Rootdir Init
 PRODUCT_COPY_FILES += \
     $(LOCAL_PATH)/rootdir/etc/fstab.mt8173:$(TARGET_COPY_OUT_RAMDISK)/fstab.mt8173
@@ -84,8 +88,12 @@ PRODUCT_PACKAGES += \
 
 # ABI Compatibility Shim
 PRODUCT_PACKAGES += \
+    lights.mt8173 \
     libshim_cappu \
     libbt_cappu_shim
 
 $(call inherit-product, frameworks/native/build/tablet-10in-xhdpi-2048-dalvik-heap.mk)
 $(call inherit-product, vendor/xiaomi/cappu/cappu-vendor.mk)
+
+# Prefer clean-room KTD2026 lights.mt8173 HAL over stock blob
+PRODUCT_COPY_FILES := $(filter-out %/lights.mt8173.so,$(PRODUCT_COPY_FILES))
