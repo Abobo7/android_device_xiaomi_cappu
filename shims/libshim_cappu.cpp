@@ -92,17 +92,30 @@ void dumpCallStack(const char*) {}
 namespace {
 
 /*
- * Two HAL1 -> HIDL CameraDevice@1.0 ABI bridges required by MediaTek MT8173 libcam.client.so:
+ * Three HAL1 <-> HIDL CameraDevice@1.0 bridges required by MediaTek MT8173 camera blobs:
  * 1. `PrvCbImgBuf::alloc` calls `camera_request_memory(fd, size, count, nullptr)` with NULL
- *    `user`; we preserve the active `CameraDevice*` pointer registered via `set_callbacks`.
- * 2. `NSDisplayClient::StreamImgBuf::StreamImgBuf` assumes `buffer_handle_t*` returned by
- *    `preview_stream_ops::dequeue_buffer` is `&ANativeWindowBuffer::handle` (at offset +0x3c)
- *    and calls `common.incRef` / `common.decRef` and reads `width`/`stride` from the enclosing
- *    `ANativeWindowBuffer`, whereas Android 10's `CameraDevice::sDequeueBuffer` returns a bare
- *    `buffer_handle_t*` inside a `std::map` node. Wrapping `preview_stream_ops_t` embeds each
- *    dequeued `buffer_handle_t` inside a valid `ANativeWindowBuffer` and maps it back on
- *    `enqueue_buffer` / `cancel_buffer` / `lock_buffer`.
+ *    `user`; preserve the active `CameraDevice*` pointer registered via `set_callbacks`.
+ * 2. `NSDisplayClient::StreamImgBuf` assumes `buffer_handle_t*` returned by
+ *    `preview_stream_ops::dequeue_buffer` is `&ANativeWindowBuffer::handle` (offset +0x3c),
+ *    whereas Android 10's `CameraDevice::sDequeueBuffer` returns a bare `buffer_handle_t*`
+ *    inside `mCirculatingBuffers`. Embed each dequeued handle inside a generation-tracked
+ *    `ANativeWindowBuffer` pool (`kAnwbPoolSize = 64`), invalidating `pool_gen` on
+ *    `set_buffer_count`, `set_buffers_geometry`, `set_usage`, and `set_preview_window`
+ *    (matching every caller of `CameraPreviewWindow::cleanUpCirculatingBuffers()`), and
+ *    reclaiming stale-generation entries so long-running sessions never exhaust the pool.
+ * 3. In Treble out-of-process HIDL `ICameraDeviceCallback::notifyCallback` (synchronous RPC),
+ *    `AFthread` holds `CallBack3A::mLock` inside `CallBack3A::doNotifyCb(CAMERA_MSG_FOCUS_MOVE)`
+ *    while calling `notifyCallback -> CameraClient::lockIfMessageWanted` (spinning for
+ *    `CameraClient::mLock`), which AB-BA deadlocks whenever `cameraserver` concurrently calls
+ *    `CameraClient::sendCommand(CAMERA_CMD_ENABLE_FOCUS_MOVE_MSG)` (holding `CameraClient::mLock`
+ *    and waiting for `CallBack3A::mLock` in `CallBack3A::enableAFMove` — e.g. CameraX / ZXing /
+ *    v2rayNG QR scanning). Dispatch non-shutter `notify_cb` integer messages asynchronously on
+ *    a dedicated ordered FIFO worker thread so `AFthread` releases `CallBack3A::mLock`
+ *    immediately without blocking on cross-process HIDL IPC.
  */
+static constexpr int kAnwbPoolSize = 64;
+static constexpr int kNotifyRingSize = 128;
+
 static void shim_anwb_noop_ref(struct android_native_base_t*) {}
 
 struct CappuAnwbEntry {
@@ -110,6 +123,7 @@ struct CappuAnwbEntry {
     buffer_handle_t* orig_ph;
     uint32_t gen;
     bool used;
+    bool dequeued;
 };
 
 struct CappuCamSlot;
@@ -137,23 +151,99 @@ struct CappuCamSlot {
     int win_fmt;
     int win_usage;
     uint32_t pool_gen;
-    CappuAnwbEntry anwb_pool[32];
+    uint32_t open_epoch;
+    int32_t enabled_msgs;
+    CappuAnwbEntry anwb_pool[kAnwbPoolSize];
     bool in_use;
 };
 
+struct CappuNotifyEvent {
+    int slot_idx;
+    uint32_t epoch;
+    int32_t msg_type;
+    int32_t ext1;
+    int32_t ext2;
+};
+
 static pthread_mutex_t g_cam_lock = PTHREAD_MUTEX_INITIALIZER;
+static pthread_cond_t g_notify_cv = PTHREAD_COND_INITIALIZER;
+static pthread_cond_t g_inflight_cv = PTHREAD_COND_INITIALIZER;
+static pthread_once_t g_notify_once = PTHREAD_ONCE_INIT;
+
 static CappuCamSlot g_cam_slots[4];
 static CappuCamSlot* g_active_slot = nullptr;
+static uint32_t g_epoch_counter = 1;
+
+static CappuNotifyEvent g_notify_ring[kNotifyRingSize];
+static int g_notify_head = 0;
+static int g_notify_tail = 0;
+static int g_notify_count = 0;
+static int g_inflight_slot = -1;
+
 static hw_module_methods_t g_wrapped_cam_methods;
 static int (*g_orig_cam_open)(const struct hw_module_t* module, const char* id,
                               struct hw_device_t** device) = nullptr;
 
-static buffer_handle_t* unwrap_preview_buf(CappuCamSlot* slot, buffer_handle_t* buf, bool* out_valid) {
+static void* cappu_notify_worker(void*) {
+    pthread_setname_np(pthread_self(), "CappuCamNotify");
+    pthread_mutex_lock(&g_cam_lock);
+    for (;;) {
+        while (g_notify_count == 0) {
+            pthread_cond_wait(&g_notify_cv, &g_cam_lock);
+        }
+        CappuNotifyEvent ev = g_notify_ring[g_notify_head];
+        g_notify_head = (g_notify_head + 1) % kNotifyRingSize;
+        --g_notify_count;
+
+        if (ev.slot_idx < 0 || ev.slot_idx >= 4) {
+            continue;
+        }
+        CappuCamSlot& slot = g_cam_slots[ev.slot_idx];
+        if (!slot.in_use || slot.open_epoch != ev.epoch ||
+            !slot.notify_cb || !slot.user) {
+            continue;
+        }
+        if (ev.msg_type != CAMERA_MSG_ERROR &&
+            (slot.enabled_msgs & ev.msg_type) == 0) {
+            continue;
+        }
+
+        camera_notify_callback cb = slot.notify_cb;
+        void* cb_user = slot.user;
+        g_inflight_slot = ev.slot_idx;
+        pthread_mutex_unlock(&g_cam_lock);
+
+        cb(ev.msg_type, ev.ext1, ev.ext2, cb_user);
+
+        pthread_mutex_lock(&g_cam_lock);
+        g_inflight_slot = -1;
+        pthread_cond_broadcast(&g_inflight_cv);
+    }
+    return nullptr;
+}
+
+static void init_notify_worker_once() {
+    pthread_t tid;
+    pthread_attr_t attr;
+    pthread_attr_init(&attr);
+    pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+    if (pthread_create(&tid, &attr, cappu_notify_worker, nullptr) != 0) {
+        __android_log_print(ANDROID_LOG_ERROR, "CappuCamShim",
+                            "Failed to spawn CappuCamNotify worker");
+    }
+    pthread_attr_destroy(&attr);
+}
+
+static buffer_handle_t* unwrap_preview_buf(CappuCamSlot* slot, buffer_handle_t* buf,
+                                           bool mark_returned, bool* out_valid) {
     if (out_valid) *out_valid = false;
     if (!slot || !buf) return nullptr;
-    for (int i = 0; i < 32; ++i) {
+    for (int i = 0; i < kAnwbPoolSize; ++i) {
         if (slot->anwb_pool[i].used &&
             buf == const_cast<buffer_handle_t*>(&slot->anwb_pool[i].anwb.handle)) {
+            if (mark_returned) {
+                slot->anwb_pool[i].dequeued = false;
+            }
             if (slot->anwb_pool[i].gen == slot->pool_gen && slot->anwb_pool[i].orig_ph) {
                 if (out_valid) *out_valid = true;
                 return slot->anwb_pool[i].orig_ph;
@@ -177,17 +267,30 @@ static int shim_pw_dequeue_buffer(struct preview_stream_ops* w,
     }
     pthread_mutex_lock(&g_cam_lock);
     int idx = -1;
-    for (int i = 0; i < 32; ++i) {
-        if (slot->anwb_pool[i].used && slot->anwb_pool[i].orig_ph == raw_ph) {
+    /* 1. Exact match in current pool generation */
+    for (int i = 0; i < kAnwbPoolSize; ++i) {
+        if (slot->anwb_pool[i].used &&
+            slot->anwb_pool[i].gen == slot->pool_gen &&
+            slot->anwb_pool[i].orig_ph == raw_ph) {
             idx = i;
             break;
         }
     }
+    /* 2. Free or stale-generation slot */
     if (idx < 0) {
-        for (int i = 0; i < 32; ++i) {
-            if (!slot->anwb_pool[i].used) {
+        for (int i = 0; i < kAnwbPoolSize; ++i) {
+            if (!slot->anwb_pool[i].used ||
+                slot->anwb_pool[i].gen != slot->pool_gen) {
                 idx = i;
-                slot->anwb_pool[i].used = true;
+                break;
+            }
+        }
+    }
+    /* 3. Non-dequeued slot fallback (never clobber an in-flight buffer) */
+    if (idx < 0) {
+        for (int i = 0; i < kAnwbPoolSize; ++i) {
+            if (!slot->anwb_pool[i].dequeued) {
+                idx = i;
                 break;
             }
         }
@@ -195,6 +298,7 @@ static int shim_pw_dequeue_buffer(struct preview_stream_ops* w,
     if (idx < 0) idx = 0;
     CappuAnwbEntry& e = slot->anwb_pool[idx];
     e.used = true;
+    e.dequeued = true;
     e.gen = slot->pool_gen;
     e.orig_ph = raw_ph;
     e.anwb.common.magic = ANDROID_NATIVE_BUFFER_MAGIC;
@@ -219,7 +323,7 @@ static int shim_pw_enqueue_buffer(struct preview_stream_ops* w, buffer_handle_t*
     pthread_mutex_lock(&g_cam_lock);
     preview_stream_ops_t* ow = slot->orig_win;
     bool valid = false;
-    buffer_handle_t* orig = unwrap_preview_buf(slot, buffer, &valid);
+    buffer_handle_t* orig = unwrap_preview_buf(slot, buffer, true, &valid);
     pthread_mutex_unlock(&g_cam_lock);
     if (!ow || !valid || !orig) return 0;
     return ow->enqueue_buffer(ow, orig);
@@ -230,7 +334,7 @@ static int shim_pw_cancel_buffer(struct preview_stream_ops* w, buffer_handle_t* 
     pthread_mutex_lock(&g_cam_lock);
     preview_stream_ops_t* ow = slot->orig_win;
     bool valid = false;
-    buffer_handle_t* orig = unwrap_preview_buf(slot, buffer, &valid);
+    buffer_handle_t* orig = unwrap_preview_buf(slot, buffer, true, &valid);
     pthread_mutex_unlock(&g_cam_lock);
     if (!ow || !valid || !orig) return 0;
     return ow->cancel_buffer(ow, orig);
@@ -241,7 +345,7 @@ static int shim_pw_lock_buffer(struct preview_stream_ops* w, buffer_handle_t* bu
     pthread_mutex_lock(&g_cam_lock);
     preview_stream_ops_t* ow = slot->orig_win;
     bool valid = false;
-    buffer_handle_t* orig = unwrap_preview_buf(slot, buffer, &valid);
+    buffer_handle_t* orig = unwrap_preview_buf(slot, buffer, false, &valid);
     pthread_mutex_unlock(&g_cam_lock);
     if (!ow || !valid || !orig) return 0;
     return ow->lock_buffer(ow, orig);
@@ -277,8 +381,13 @@ static int shim_pw_set_crop(struct preview_stream_ops* w,
 
 static int shim_pw_set_usage(struct preview_stream_ops* w, int usage) {
     CappuCamSlot* slot = reinterpret_cast<CappuWinWrap*>(w)->slot;
+    pthread_mutex_lock(&g_cam_lock);
+    preview_stream_ops_t* ow = slot->orig_win;
     slot->win_usage = usage;
-    return slot->orig_win->set_usage(slot->orig_win, usage);
+    /* CameraDevice::sSetUsage calls cleanUpCirculatingBuffers(), invalidating old pointers. */
+    ++slot->pool_gen;
+    pthread_mutex_unlock(&g_cam_lock);
+    return ow ? ow->set_usage(ow, usage) : 0;
 }
 
 static int shim_pw_set_swap_interval(struct preview_stream_ops* w, int interval) {
@@ -296,16 +405,21 @@ static int shim_pw_set_timestamp(struct preview_stream_ops* w, int64_t timestamp
     return slot->orig_win->set_timestamp(slot->orig_win, timestamp);
 }
 
+static CappuCamSlot* find_slot_by_dev_locked(struct camera_device* dev, int* out_idx = nullptr) {
+    for (int i = 0; i < 4; ++i) {
+        if (g_cam_slots[i].in_use && g_cam_slots[i].dev == dev) {
+            if (out_idx) *out_idx = i;
+            return &g_cam_slots[i];
+        }
+    }
+    if (out_idx) *out_idx = -1;
+    return nullptr;
+}
+
 static int shim_cam_set_preview_window(struct camera_device* dev,
                                        struct preview_stream_ops* window) {
     pthread_mutex_lock(&g_cam_lock);
-    CappuCamSlot* slot = nullptr;
-    for (int i = 0; i < 4; ++i) {
-        if (g_cam_slots[i].in_use && g_cam_slots[i].dev == dev) {
-            slot = &g_cam_slots[i];
-            break;
-        }
-    }
+    CappuCamSlot* slot = find_slot_by_dev_locked(dev);
     if (!slot) {
         pthread_mutex_unlock(&g_cam_lock);
         return -EINVAL;
@@ -342,56 +456,172 @@ static int shim_cam_set_preview_window(struct camera_device* dev,
     return slot->orig_ops.set_preview_window(dev, &slot->win_wrap.ops);
 }
 
-static CappuCamSlot* resolve_cam_slot(void* cookie) {
+static void shim_cam_enable_msg_type(struct camera_device* dev, int32_t msg_type) {
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = find_slot_by_dev_locked(dev);
+    if (slot) {
+        slot->enabled_msgs |= msg_type;
+    }
+    auto fn = slot ? slot->orig_ops.enable_msg_type : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    if (fn) fn(dev, msg_type);
+}
+
+static void shim_cam_disable_msg_type(struct camera_device* dev, int32_t msg_type) {
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = find_slot_by_dev_locked(dev);
+    if (slot) {
+        slot->enabled_msgs &= ~msg_type;
+    }
+    auto fn = slot ? slot->orig_ops.disable_msg_type : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    if (fn) fn(dev, msg_type);
+}
+
+static int shim_cam_send_command(struct camera_device* dev, int32_t cmd,
+                                 int32_t arg1, int32_t arg2) {
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = find_slot_by_dev_locked(dev);
+    if (slot && cmd == CAMERA_CMD_ENABLE_FOCUS_MOVE_MSG) {
+        if (arg1) {
+            slot->enabled_msgs |= CAMERA_MSG_FOCUS_MOVE;
+        } else {
+            slot->enabled_msgs &= ~CAMERA_MSG_FOCUS_MOVE;
+        }
+    }
+    auto fn = slot ? slot->orig_ops.send_command : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    return fn ? fn(dev, cmd, arg1, arg2) : -EINVAL;
+}
+
+static void shim_cam_stop_preview(struct camera_device* dev) {
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = find_slot_by_dev_locked(dev);
+    if (slot) {
+        slot->enabled_msgs &= ~(CAMERA_MSG_FOCUS | CAMERA_MSG_FOCUS_MOVE);
+    }
+    auto fn = slot ? slot->orig_ops.stop_preview : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    if (fn) fn(dev);
+}
+
+static void shim_cam_release(struct camera_device* dev) {
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = find_slot_by_dev_locked(dev);
+    if (slot) {
+        slot->enabled_msgs = 0;
+        slot->open_epoch = ++g_epoch_counter;
+    }
+    auto fn = slot ? slot->orig_ops.release : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    if (fn) fn(dev);
+}
+
+static CappuCamSlot* resolve_cam_slot_locked(void* cookie, int* out_idx = nullptr) {
     for (int i = 0; i < 4; ++i) {
         if (g_cam_slots[i].in_use && cookie == &g_cam_slots[i]) {
+            if (out_idx) *out_idx = i;
             return &g_cam_slots[i];
         }
     }
     if (g_active_slot && g_active_slot->in_use && g_active_slot->user) {
-        return g_active_slot;
+        for (int i = 0; i < 4; ++i) {
+            if (&g_cam_slots[i] == g_active_slot) {
+                if (out_idx) *out_idx = i;
+                return g_active_slot;
+            }
+        }
     }
     for (int i = 0; i < 4; ++i) {
         if (g_cam_slots[i].in_use && g_cam_slots[i].user) {
+            if (out_idx) *out_idx = i;
             return &g_cam_slots[i];
         }
     }
+    if (out_idx) *out_idx = -1;
     return nullptr;
 }
 
 static void shim_cam_notify_cb(int32_t msg_type, int32_t ext1, int32_t ext2, void* user) {
-    CappuCamSlot* slot = resolve_cam_slot(user);
-    if (slot && slot->notify_cb && slot->user) {
-        slot->notify_cb(msg_type, ext1, ext2, slot->user);
+    pthread_once(&g_notify_once, init_notify_worker_once);
+
+    pthread_mutex_lock(&g_cam_lock);
+    int slot_idx = -1;
+    CappuCamSlot* slot = resolve_cam_slot_locked(user, &slot_idx);
+    if (!slot || !slot->notify_cb || !slot->user) {
+        pthread_mutex_unlock(&g_cam_lock);
+        return;
     }
+
+    /* Keep shutter callback synchronous so SHUTTER precedes COMPRESSED_IMAGE. */
+    if (msg_type == CAMERA_MSG_SHUTTER) {
+        camera_notify_callback cb = slot->notify_cb;
+        void* cb_user = slot->user;
+        pthread_mutex_unlock(&g_cam_lock);
+        cb(msg_type, ext1, ext2, cb_user);
+        return;
+    }
+
+    if (msg_type != CAMERA_MSG_ERROR && (slot->enabled_msgs & msg_type) == 0) {
+        pthread_mutex_unlock(&g_cam_lock);
+        return;
+    }
+
+    /* Coalesce redundant back-to-back CAMERA_MSG_FOCUS_MOVE if ring is busy */
+    if (g_notify_count >= kNotifyRingSize) {
+        g_notify_head = (g_notify_head + 1) % kNotifyRingSize;
+        --g_notify_count;
+    }
+    CappuNotifyEvent& ev = g_notify_ring[g_notify_tail];
+    ev.slot_idx = slot_idx;
+    ev.epoch = slot->open_epoch;
+    ev.msg_type = msg_type;
+    ev.ext1 = ext1;
+    ev.ext2 = ext2;
+    g_notify_tail = (g_notify_tail + 1) % kNotifyRingSize;
+    ++g_notify_count;
+    pthread_cond_signal(&g_notify_cv);
+    pthread_mutex_unlock(&g_cam_lock);
 }
 
 static void shim_cam_data_cb(int32_t msg_type, const camera_memory_t* data,
                              unsigned int index, camera_frame_metadata_t* metadata, void* user) {
-    CappuCamSlot* slot = resolve_cam_slot(user);
-    if (slot && slot->data_cb && slot->user) {
-        slot->data_cb(msg_type, data, index, metadata, slot->user);
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = resolve_cam_slot_locked(user);
+    camera_data_callback cb = slot ? slot->data_cb : nullptr;
+    void* cb_user = slot ? slot->user : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    if (cb && cb_user) {
+        cb(msg_type, data, index, metadata, cb_user);
     }
 }
 
 static void shim_cam_data_cb_timestamp(int64_t timestamp, int32_t msg_type,
                                        const camera_memory_t* data, unsigned int index,
                                        void* user) {
-    CappuCamSlot* slot = resolve_cam_slot(user);
-    if (slot && slot->data_cb_timestamp && slot->user) {
-        slot->data_cb_timestamp(timestamp, msg_type, data, index, slot->user);
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = resolve_cam_slot_locked(user);
+    camera_data_timestamp_callback cb = slot ? slot->data_cb_timestamp : nullptr;
+    void* cb_user = slot ? slot->user : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    if (cb && cb_user) {
+        cb(timestamp, msg_type, data, index, cb_user);
     }
 }
 
 static camera_memory_t* shim_cam_get_memory(int fd, size_t buf_size,
                                             unsigned int num_bufs, void* user) {
-    CappuCamSlot* slot = resolve_cam_slot(user);
-    if (!slot || !slot->get_memory || !slot->user) {
+    pthread_mutex_lock(&g_cam_lock);
+    CappuCamSlot* slot = resolve_cam_slot_locked(user);
+    camera_request_memory cb = slot ? slot->get_memory : nullptr;
+    void* cb_user = slot ? slot->user : nullptr;
+    pthread_mutex_unlock(&g_cam_lock);
+    if (!cb || !cb_user) {
         __android_log_print(ANDROID_LOG_ERROR, "CappuCamShim",
                             "sGetMemory called with no active CameraDevice slot!");
         return nullptr;
     }
-    return slot->get_memory(fd, buf_size, num_bufs, slot->user);
+    return cb(fd, buf_size, num_bufs, cb_user);
 }
 
 static void shim_cam_set_callbacks(struct camera_device* dev,
@@ -401,13 +631,7 @@ static void shim_cam_set_callbacks(struct camera_device* dev,
                                    camera_request_memory get_memory,
                                    void* user) {
     pthread_mutex_lock(&g_cam_lock);
-    CappuCamSlot* slot = nullptr;
-    for (int i = 0; i < 4; ++i) {
-        if (g_cam_slots[i].in_use && g_cam_slots[i].dev == dev) {
-            slot = &g_cam_slots[i];
-            break;
-        }
-    }
+    CappuCamSlot* slot = find_slot_by_dev_locked(dev);
     if (slot) {
         slot->notify_cb = notify_cb;
         slot->data_cb = data_cb;
@@ -417,7 +641,7 @@ static void shim_cam_set_callbacks(struct camera_device* dev,
         g_active_slot = slot;
         pthread_mutex_unlock(&g_cam_lock);
         __android_log_print(ANDROID_LOG_INFO, "CappuCamShim",
-                            "Registered safe HAL1 callbacks for dev=%p user=%p", dev, user);
+                            "Registered async-notify HAL1 callbacks for dev=%p user=%p", dev, user);
         slot->orig_ops.set_callbacks(dev,
                                      shim_cam_notify_cb,
                                      shim_cam_data_cb,
@@ -435,6 +659,11 @@ static int shim_cam_close(struct hw_device_t* device) {
     for (int i = 0; i < 4; ++i) {
         if (g_cam_slots[i].in_use &&
             reinterpret_cast<hw_device_t*>(g_cam_slots[i].dev) == device) {
+            g_cam_slots[i].enabled_msgs = 0;
+            g_cam_slots[i].open_epoch = ++g_epoch_counter;
+            while (g_inflight_slot == i) {
+                pthread_cond_wait(&g_inflight_cv, &g_cam_lock);
+            }
             orig_close = g_cam_slots[i].orig_close;
             if (g_cam_slots[i].orig_ops_ptr) {
                 g_cam_slots[i].dev->ops = g_cam_slots[i].orig_ops_ptr;
@@ -467,12 +696,18 @@ static int shim_cam_open(const struct hw_module_t* module, const char* id,
                     if (!g_cam_slots[i].in_use) {
                         memset(&g_cam_slots[i], 0, sizeof(CappuCamSlot));
                         g_cam_slots[i].in_use = true;
+                        g_cam_slots[i].open_epoch = ++g_epoch_counter;
                         g_cam_slots[i].dev = cam;
                         g_cam_slots[i].orig_ops_ptr = cam->ops;
                         g_cam_slots[i].orig_ops = *(cam->ops);
                         g_cam_slots[i].wrapped_ops = *(cam->ops);
                         g_cam_slots[i].wrapped_ops.set_callbacks = shim_cam_set_callbacks;
                         g_cam_slots[i].wrapped_ops.set_preview_window = shim_cam_set_preview_window;
+                        g_cam_slots[i].wrapped_ops.enable_msg_type = shim_cam_enable_msg_type;
+                        g_cam_slots[i].wrapped_ops.disable_msg_type = shim_cam_disable_msg_type;
+                        g_cam_slots[i].wrapped_ops.send_command = shim_cam_send_command;
+                        g_cam_slots[i].wrapped_ops.stop_preview = shim_cam_stop_preview;
+                        g_cam_slots[i].wrapped_ops.release = shim_cam_release;
                         g_cam_slots[i].orig_close = cam->common.close;
                         cam->ops = &g_cam_slots[i].wrapped_ops;
                         cam->common.close = shim_cam_close;
@@ -614,14 +849,6 @@ void _ZN7android11BufferQueue17createBufferQueueEPNS_2spINS_22IGraphicBufferProd
     }
 }
 
-
-/*
- * In Android 10 Treble, vendor camera.provider@2.4-service cannot query legacy framework
- * /dev/binder "sensorservice" via android::SensorManager::waitForSensorService(), which
- * otherwise deadlocks 3ATHREAD inside NS3A::AfMgr::Start() -> SensorListenerImp::init().
- * Returning 0 (false) from SensorListenerImp::isSupport() takes the native clean fallback
- * path in SensorListenerImp::init() without blocking camera preview or AF state machines.
- */
 uint8_t _ZN17SensorListenerImp9isSupportEv(void*) {
     return 0;
 }
