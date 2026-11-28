@@ -12,6 +12,7 @@ cc_library_shared {
     header_libs: [
         "libhardware_headers",
     ],
+    cflags: ["-fno-exceptions", "-fno-rtti"],
     ldflags: ["-Wl,-z,global"],
     compile_multilib: "both",
     vendor: true,
