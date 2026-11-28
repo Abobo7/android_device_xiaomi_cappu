@@ -3,7 +3,7 @@ PRODUCT_SHIPPING_API_LEVEL := 24
 DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 
 # Disable ADB AIO burst queue overflow on legacy MTK USB20 QMU & allow Recovery ADB
-PRODUCT_DEFAULT_PROPERTY_OVERRIDES +=     ro.adb.nonblocking_ffs=0     persist.adb.nonblocking_ffs=0     ro.adb.secure=0
+PRODUCT_DEFAULT_PROPERTY_OVERRIDES +=     ro.adb.nonblocking_ffs=0     persist.adb.nonblocking_ffs=0     ro.adb.secure=0 ro.adb.secure.recovery=0
 
 PRODUCT_AAPT_CONFIG := normal large xlarge hdpi xhdpi xxhdpi
 PRODUCT_AAPT_PREF_CONFIG := xxhdpi
