@@ -27,7 +27,7 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml
 
 # Audio Policy XML Configuration & XInclude Tables
-PRODUCT_COPY_FILES +=     $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml     $(LOCAL_PATH)/audio/playback_audio.sh:system/bin/playback_audio.sh     $(LOCAL_PATH)/audio/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml     frameworks/av/services/audiopolicy/config/a2dp_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/a2dp_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
+PRODUCT_COPY_FILES +=     $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_configuration.xml     $(LOCAL_PATH)/audio/playback_audio.sh:system/bin/playback_audio.sh     $(LOCAL_PATH)/audio/media_codecs.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs.xml \n    $(LOCAL_PATH)/audio/media_codecs_mediatek_video.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_mediatek_video.xml \n    $(LOCAL_PATH)/audio/media_codecs_performance.xml:$(TARGET_COPY_OUT_VENDOR)/etc/media_codecs_performance.xml \n    $(LOCAL_PATH)/seccomp/mediacodec.policy:$(TARGET_COPY_OUT_VENDOR)/etc/seccomp_policy/mediacodec.policy     frameworks/av/services/audiopolicy/config/audio_policy_volumes.xml:$(TARGET_COPY_OUT_VENDOR)/etc/audio_policy_volumes.xml     frameworks/av/services/audiopolicy/config/a2dp_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/a2dp_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/usb_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/usb_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/r_submix_audio_policy_configuration.xml:$(TARGET_COPY_OUT_VENDOR)/etc/r_submix_audio_policy_configuration.xml     frameworks/av/services/audiopolicy/config/default_volume_tables.xml:$(TARGET_COPY_OUT_VENDOR)/etc/default_volume_tables.xml
 
 # Capacitive Touch & Touchscreen Keylayout
 PRODUCT_COPY_FILES += \
@@ -44,7 +44,7 @@ PRODUCT_PACKAGES += \
     init.mt8173.usb.rc \
     init.connectivity.rc \
     init.project.rc \
-    ueventd.mt8173.rc
+    ueventd.mt8173.rc \n    cappu_omx.rc \n    cappu_vndk_sp_links
 
 # AOSP HIDL Passthrough Wrappers for Legacy Android 7.0 HALs
 PRODUCT_PACKAGES += \
@@ -97,3 +97,4 @@ $(call inherit-product, vendor/xiaomi/cappu/cappu-vendor.mk)
 
 # Prefer clean-room KTD2026 lights.mt8173 HAL over stock blob
 PRODUCT_COPY_FILES := $(filter-out %/lights.mt8173.so,$(PRODUCT_COPY_FILES))
+PRODUCT_COPY_FILES := $(filter-out vendor/xiaomi/cappu/%/media_codecs_mediatek_video.xml,$(PRODUCT_COPY_FILES))

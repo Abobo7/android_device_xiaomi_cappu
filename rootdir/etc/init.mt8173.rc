@@ -63,8 +63,8 @@ on post-fs-data
     write /proc/wdk "0 20 30"
     chmod 0444 /dev/m4u
     setrlimit 8 -1 -1
-    chmod 0640 /dev/mtk_cmdq
-    chown system system /dev/mtk_cmdq
+    chmod 0660 /dev/mtk_cmdq
+    chown system media /dev/mtk_cmdq
     chmod 0660 /dev/graphics/fb0
     chown system graphics /dev/graphics/fb0
     chmod 0660 /dev/mtk_disp_mgr

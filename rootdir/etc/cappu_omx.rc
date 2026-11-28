@@ -1,0 +1,10 @@
+service vendor.media.omx /vendor/bin/hw/android.hardware.media.omx@1.0-service
+    override
+    interface android.hardware.media.omx@1.0::IOmx default
+    interface android.hardware.media.omx@1.0::IOmxStore default
+    class main
+    user mediacodec
+    group camera drmrpc mediadrm audio media system graphics inet
+    ioprio rt 4
+    writepid /dev/cpuset/foreground/tasks
+    setenv LD_PRELOAD /system/lib/libshim_cappu.so

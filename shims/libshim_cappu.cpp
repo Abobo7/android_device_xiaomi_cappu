@@ -763,55 +763,92 @@ int hw_get_module(const char* id, const struct hw_module_t** module) {
 
 void _ZNK7android9CallStack3logEPKciS2_(const void*, const char*, int, const char*) {}
 
-extern void _ZN7android13GraphicBufferC1EjjijNSt3__112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE(
-    void* self, uint32_t w, uint32_t h, int32_t format, uint32_t usage, std::string requestorName);
+static void* get_libui_sym(const char* sym) {
+    void* p = dlsym(RTLD_NEXT, sym);
+    if (!p) {
+        static void* h = nullptr;
+        if (!h) h = dlopen("libui.so", RTLD_NOW);
+        if (h) p = dlsym(h, sym);
+    }
+    return p;
+}
+
+static void* get_libbinder_sym(const char* sym) {
+    void* p = dlsym(RTLD_NEXT, sym);
+    if (!p) {
+        static void* h = nullptr;
+        if (!h) h = dlopen("libbinder.so", RTLD_NOW);
+        if (h) p = dlsym(h, sym);
+    }
+    return p;
+}
 
 void _ZN7android13GraphicBufferC1Ejjij(void* self, uint32_t w, uint32_t h, int32_t format, uint32_t usage) {
-    _ZN7android13GraphicBufferC1EjjijNSt3__112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE(
-        self, w, h, format, usage, std::string("cappu"));
+    using Fn = void (*)(void*, uint32_t, uint32_t, int32_t, uint32_t, std::string);
+    static Fn fn = nullptr;
+    if (!fn) {
+        fn = reinterpret_cast<Fn>(get_libui_sym(
+            "_ZN7android13GraphicBufferC1EjjijNSt3__112basic_stringIcNS1_11char_traitsIcEENS1_9allocatorIcEEEE"));
+    }
+    if (fn) {
+        fn(self, w, h, format, usage, std::string("cappu"));
+    }
 }
 
 void _ZN7android13GraphicBufferC2Ejjij(void* self, uint32_t w, uint32_t h, int32_t format, uint32_t usage) {
     _ZN7android13GraphicBufferC1Ejjij(self, w, h, format, usage);
 }
 
-extern void _ZN7android13GraphicBufferC1EjjijjjP13native_handleb(
-    void* self, uint32_t w, uint32_t h, int32_t format, uint32_t layerCount,
-    uint32_t usage, uint32_t stride, native_handle_t* handle, bool keepOwnership);
-
 void _ZN7android13GraphicBufferC1EjjijjP13native_handleb(
     void* self, uint32_t w, uint32_t h, int32_t format,
     uint32_t usage, uint32_t stride, native_handle_t* handle, bool keepOwnership) {
-    _ZN7android13GraphicBufferC1EjjijjjP13native_handleb(
-        self, w, h, format, 1, usage, stride, handle, keepOwnership);
+    using Fn = void (*)(void*, uint32_t, uint32_t, int32_t, uint32_t, uint32_t, uint32_t, native_handle_t*, bool);
+    static Fn fn = nullptr;
+    if (!fn) {
+        fn = reinterpret_cast<Fn>(get_libui_sym("_ZN7android13GraphicBufferC1EjjijjjP13native_handleb"));
+    }
+    if (fn) {
+        fn(self, w, h, format, 1, usage, stride, handle, keepOwnership);
+    }
 }
-
-extern android::status_t _ZN7android13GraphicBuffer4lockEjPPvPiS3_(
-    void* self, uint32_t usage, void** vaddr, int32_t* outBpp, int32_t* outStride);
 
 android::status_t _ZN7android13GraphicBuffer4lockEjPPv(void* self, uint32_t usage, void** vaddr) {
-    return _ZN7android13GraphicBuffer4lockEjPPvPiS3_(self, usage, vaddr, nullptr, nullptr);
+    using Fn = android::status_t (*)(void*, uint32_t, void**, int32_t*, int32_t*);
+    static Fn fn = nullptr;
+    if (!fn) {
+        fn = reinterpret_cast<Fn>(get_libui_sym("_ZN7android13GraphicBuffer4lockEjPPvPiS3_"));
+    }
+    return fn ? fn(self, usage, vaddr, nullptr, nullptr) : -19;
 }
-
-extern android::status_t _ZN7android19GraphicBufferMapper4lockEPK13native_handlejRKNS_4RectEPPvPiS9_(
-    void* self, buffer_handle_t handle, uint32_t usage, const android::Rect& bounds,
-    void** vaddr, int32_t* outBpp, int32_t* outStride);
 
 android::status_t _ZN7android19GraphicBufferMapper4lockEPK13native_handlejRKNS_4RectEPPv(
     void* self, buffer_handle_t handle, uint32_t usage, const android::Rect& bounds, void** vaddr) {
-    return _ZN7android19GraphicBufferMapper4lockEPK13native_handlejRKNS_4RectEPPvPiS9_(
-        self, handle, usage, bounds, vaddr, nullptr, nullptr);
+    using Fn = android::status_t (*)(void*, buffer_handle_t, uint32_t, const android::Rect&, void**, int32_t*, int32_t*);
+    static Fn fn = nullptr;
+    if (!fn) {
+        fn = reinterpret_cast<Fn>(get_libui_sym(
+            "_ZN7android19GraphicBufferMapper4lockEPK13native_handlejRKNS_4RectEPPvPiS9_"));
+    }
+    return fn ? fn(self, handle, usage, bounds, vaddr, nullptr, nullptr) : -19;
 }
 
 #if defined(__LP64__)
-extern void _ZN7android14MemoryHeapBaseC1Eimjl(void* self, int fd, size_t size, uint32_t flags, off_t offset);
 void _ZN7android14MemoryHeapBaseC1Eimjj(void* self, int fd, size_t size, uint32_t flags, uint32_t offset) {
-    _ZN7android14MemoryHeapBaseC1Eimjl(self, fd, size, flags, static_cast<off_t>(offset));
+    using Fn = void (*)(void*, int, size_t, uint32_t, off_t);
+    static Fn fn = nullptr;
+    if (!fn) {
+        fn = reinterpret_cast<Fn>(get_libbinder_sym("_ZN7android14MemoryHeapBaseC1Eimjl"));
+    }
+    if (fn) fn(self, fd, size, flags, static_cast<off_t>(offset));
 }
 #else
-extern void _ZN7android14MemoryHeapBaseC1Eijjl(void* self, int fd, size_t size, uint32_t flags, off_t offset);
 void _ZN7android14MemoryHeapBaseC1Eijjj(void* self, int fd, size_t size, uint32_t flags, uint32_t offset) {
-    _ZN7android14MemoryHeapBaseC1Eijjl(self, fd, size, flags, static_cast<off_t>(offset));
+    using Fn = void (*)(void*, int, size_t, uint32_t, off_t);
+    static Fn fn = nullptr;
+    if (!fn) {
+        fn = reinterpret_cast<Fn>(get_libbinder_sym("_ZN7android14MemoryHeapBaseC1Eijjl"));
+    }
+    if (fn) fn(self, fd, size, flags, static_cast<off_t>(offset));
 }
 uint8_t __cxa_type_match(void*, void*, bool, void**) {
     return 0;
@@ -869,5 +906,19 @@ int __xlog_buf_printf(int, const struct xlog_record* rec, ...) {
     va_end(args);
     return ret;
 }
+
+
+// Fast-fail GuiExtClient::assertStateLocked() when legacy GuiExtService is absent,
+// preventing 5s+5s Binder getService("GuiExtService") stalls inside MtkOmxVdec::SetupMetaIonHandle.
+int32_t _ZNK7android12GuiExtClient17assertStateLockedEv(const void*) {
+    return -19; // -ENODEV (NO_INIT)
+}
+
+
+#if defined(__arm__) && !defined(__LP64__)
+__attribute__((visibility("hidden"))) void __aeabi_unwind_cpp_pr0() {}
+__attribute__((visibility("hidden"))) void __aeabi_unwind_cpp_pr1() {}
+__attribute__((visibility("hidden"))) void __aeabi_unwind_cpp_pr2() {}
+#endif
 
 } // extern "C"

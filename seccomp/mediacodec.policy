@@ -1,0 +1,23 @@
+# MediaTek MT8176 VDEC / VENC / MDP / CMDQ / ION vendor syscalls
+fcntl64: 1
+pselect6: 1
+fsync: 1
+open: 1
+stat64: 1
+lstat64: 1
+getpid: 1
+gettid: 1
+getgid32: 1
+getegid32: 1
+geteuid32: 1
+getgroups32: 1
+sched_getaffinity: 1
+sched_setaffinity: 1
+sched_getscheduler: 1
+sysinfo: 1
+uname: 1
+sigaction: 1
+tgkill: 1
+rt_tgsigqueueinfo: 1
+socket: 1
+connect: 1
