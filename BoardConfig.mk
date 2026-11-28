@@ -86,6 +86,9 @@ TARGET_LD_SHIM_LIBS := \
     /system/vendor/lib64/egl/libGLESv1_CM_mtk.so|libshim_cappu.so \
     /system/vendor/lib64/egl/libGLESv2_mtk.so|libshim_cappu.so
 
+# Audio (XML Audio Policy verified from stock V10.2.1.0.NCICNXM)
+USE_XML_AUDIO_POLICY_CONF := 1
+
 MALLOC_SVELTE := true
 
 -include vendor/xiaomi/cappu/BoardConfigVendor.mk
