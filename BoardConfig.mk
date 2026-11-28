@@ -12,7 +12,7 @@ TARGET_CPU_ABI2 :=
 TARGET_CPU_VARIANT := cortex-a53
 
 TARGET_2ND_ARCH := arm
-TARGET_2ND_ARCH_VARIANT := armv7-a-neon
+TARGET_2ND_ARCH_VARIANT := armv8-a
 TARGET_2ND_CPU_ABI := armeabi-v7a
 TARGET_2ND_CPU_ABI2 := armeabi
 TARGET_2ND_CPU_VARIANT := cortex-a53
@@ -28,7 +28,7 @@ BOARD_KERNEL_OFFSET := 0x00080000
 BOARD_RAMDISK_OFFSET := 0x09000000
 BOARD_SECOND_OFFSET := 0x00f00000
 BOARD_KERNEL_TAGS_OFFSET := 0x0e000000
-BOARD_MKBOOTIMG_ARGS := --ramdisk_offset 0x09000000 --tags_offset 0x0e000000
+BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00080000 --ramdisk_offset 0x09000000 --second_offset 0x00f00000 --tags_offset 0x0e000000
 BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 androidboot.boot_devices=soc/11230000.mmc androidboot.selinux=permissive
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
 TARGET_KERNEL_ARCH := arm64
@@ -45,12 +45,13 @@ BOARD_SYSTEMIMAGE_PARTITION_SIZE := 2684354560
 BOARD_CACHEIMAGE_PARTITION_SIZE := 436207616
 BOARD_CACHEIMAGE_FILE_SYSTEM_TYPE := ext4
 TARGET_USERIMAGES_USE_EXT4 := true
-BOARD_BUILD_SYSTEM_ROOT_IMAGE := true
+BOARD_BUILD_SYSTEM_ROOT_IMAGE := false
 TARGET_COPY_OUT_VENDOR := system/vendor
 
 # Recovery
 TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/rootdir/etc/fstab.mt8173
 TARGET_RECOVERY_PIXEL_FORMAT := "RGBX_8888"
+LZMA_RAMDISK_TARGETS := recovery
 
 # Graphics (PowerVR GX6250 rogueddk 1.7@4167538)
 USE_OPENGL_RENDERER := true
@@ -73,7 +74,6 @@ WIFI_DRIVER_NVRAM_PATH := "/system/etc/firmware/bcm94356wlsagbl_gpio_hwoob.txt"
 
 # Bluetooth (Broadcom BCM4356 over /dev/ttyMT1, patchram in /system/etc/firmware/bt/)
 BOARD_HAVE_BLUETOOTH := true
-BOARD_HAVE_BLUETOOTH_BCM := true
 BOARD_BLUETOOTH_BDROID_BUILDCFG_INCLUDE_DIR := $(DEVICE_PATH)/bluetooth
 
 # VINTF & ABI Shims (libsrv_um.so requires android::CallStack from libshim_cappu)

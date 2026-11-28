@@ -22,10 +22,12 @@ PRODUCT_COPY_FILES += \
     frameworks/native/data/etc/android.hardware.opengles.aep.xml:$(TARGET_COPY_OUT_VENDOR)/etc/permissions/android.hardware.opengles.aep.xml
 
 # First-Stage Ramdisk fstab & Rootdir Init
-PRODUCT_COPY_FILES += \n    $(LOCAL_PATH)/rootdir/etc/fstab.mt8173:$(TARGET_COPY_OUT_RAMDISK)/fstab.mt8173
+PRODUCT_COPY_FILES += \
+    $(LOCAL_PATH)/rootdir/etc/fstab.mt8173:$(TARGET_COPY_OUT_RAMDISK)/fstab.mt8173
 
 PRODUCT_PACKAGES += \
     fstab.mt8173 \
+    init.recovery.mt8173.rc \
     init.mt8173.rc \
     init.mt8173.usb.rc \
     init.connectivity.rc \
@@ -69,7 +71,6 @@ PRODUCT_PACKAGES += \
     wificond \
     wpa_supplicant \
     wpa_supplicant.conf \
-    libbt-vendor \
     android.hardware.bluetooth@1.0-impl \
     android.hardware.bluetooth@1.0-service
 
