@@ -2,15 +2,17 @@ cc_library_shared {
     name: "libshim_cappu",
     srcs: ["libshim_cappu.cpp"],
     shared_libs: [
-        "liblog",
-        "libutils",
-        "libui",
-        "libbinder",
+        "libcutils",
         "libdl",
+        "libhardware",
+        "liblog",
+        "libui",
+        "libutils",
     ],
+    header_libs: [
+        "libhardware_headers",
+    ],
+    ldflags: ["-Wl,-z,global"],
     compile_multilib: "both",
     vendor: true,
-    cflags: [
-        "-Wno-unused-parameter",
-    ],
 }

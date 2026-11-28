@@ -1,0 +1,11 @@
+cc_library_shared {
+    name: "libbt_cappu_shim",
+    srcs: ["bt_cappu_shim.c"],
+    shared_libs: [
+        "libdl",
+        "liblog",
+    ],
+    ldflags: ["-Wl,-z,global"],
+    compile_multilib: "64",
+    vendor: true,
+}

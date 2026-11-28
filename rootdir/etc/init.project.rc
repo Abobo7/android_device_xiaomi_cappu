@@ -97,15 +97,15 @@ service audio-daemon /vendor/bin/audiocmdservice_atci
     disabled
     oneshot
 
-service tfa_cold_boot /system/bin/sh /system/bin/playback_audio.sh /etc/silence_short.wav 15 1
+service tfa_cold_boot /system/bin/sh /system/bin/playback_audio.sh /system/etc/silence_short.wav 15 1
     class main
-    user system
-    group media system sdcard_rw
+    user root
+    group root audio media system sdcard_rw
     disabled
     oneshot
-    seclabel u:r:shell:s0
+    seclabel u:r:su:s0
 
-on property:service.bootanim.exit=0
+on property:sys.boot_completed=1
     start tfa_cold_boot
 
 # MIUI ADD: Start

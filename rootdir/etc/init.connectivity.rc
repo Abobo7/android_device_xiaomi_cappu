@@ -1,4 +1,7 @@
 on post-fs-data
+    mkdir /data/misc/bluetooth 0770 bluetooth bluetooth
+    mkdir /data/misc/bluedroid 02770 bluetooth bluetooth
+    mkdir /data/vendor/bluetooth 0770 bluetooth bluetooth
     mkdir /data/misc/wifi 0770 wifi wifi
     mkdir /data/misc/wifi/sockets 0770 wifi wifi
     mkdir /data/misc/wpa_supplicant 0770 wifi wifi
@@ -18,4 +21,12 @@ on post-fs-data
     chmod 0660 /sys/module/bcmdhd/parameters/nvram_path
     write /sys/module/bcmdhd/parameters/firmware_path "/system/etc/firmware/fw_bcmdhd.bin"
     write /sys/module/bcmdhd/parameters/nvram_path "/system/etc/firmware/bcm94356wlsagbl_gpio_hwoob.txt"
-    exec_background u:r:init:s0 root root -- /vendor/bin/init.cappu.btmac.sh
+    start cappu-btmac
+
+service cappu-btmac /system/bin/sh /vendor/bin/init.cappu.btmac.sh
+    class core
+    user root
+    group root bluetooth system
+    seclabel u:r:su:s0
+    oneshot
+    disabled
