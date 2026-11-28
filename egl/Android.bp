@@ -1,0 +1,45 @@
+cc_library_shared {
+    name: "libEGL_mt8173",
+    srcs: ["egl_wrapper.c"],
+    shared_libs: ["libdl", "liblog"],
+    relative_install_path: "egl",
+    compile_multilib: "both",
+    vendor: true,
+}
+
+cc_library_shared {
+    name: "libGLESv1_CM_mt8173",
+    srcs: ["gles1_wrapper.c"],
+    shared_libs: ["libdl", "liblog"],
+    relative_install_path: "egl",
+    compile_multilib: "both",
+    vendor: true,
+}
+
+cc_library_shared {
+    name: "libGLESv2_mt8173",
+    srcs: ["gles2_wrapper.c"],
+    shared_libs: ["libdl", "liblog"],
+    relative_install_path: "egl",
+    compile_multilib: "both",
+    vendor: true,
+}
+
+cc_library_shared {
+    name: "libgralloc_keepalive",
+    srcs: ["gralloc_keepalive.c"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["libdl", "liblog"],
+    compile_multilib: "64",
+    vendor: true,
+}
+
+cc_library_shared {
+    name: "libhwc_vsync_keepalive",
+    srcs: ["hwc_vsync_keepalive.c"],
+    header_libs: ["libhardware_headers"],
+    shared_libs: ["libdl", "liblog"],
+    ldflags: ["-Wl,-z,global"],
+    compile_multilib: "64",
+    vendor: true,
+}

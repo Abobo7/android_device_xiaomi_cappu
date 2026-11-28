@@ -4,7 +4,13 @@ cc_library_shared {
     shared_libs: [
         "liblog",
         "libutils",
+        "libui",
+        "libbinder",
+        "libdl",
     ],
     compile_multilib: "both",
-    vendor_available: true,
+    vendor: true,
+    cflags: [
+        "-Wno-unused-parameter",
+    ],
 }
