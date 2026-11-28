@@ -51,12 +51,9 @@ on post-fs-data
     chmod 0666 /dev/i2c-9
 
 #Sensor
-    chown system /persist/als_cal_data.txt
-    chgrp system /persist/als_cal_data.txt
-    chown system /persist/accel_cal_data.txt
-    chgrp system /persist/accel_cal_data.txt
-    chown system /persist/gyro_cal_data.txt
-    chgrp system /persist/gyro_cal_data.txt
+    chown system system /persist/als_cal_data.txt
+    chown system system /persist/accel_cal_data.txt
+    chown system system /persist/gyro_cal_data.txt
     chmod 0660 /persist/als_cal_data.txt
     chmod 0660 /persist/accel_cal_data.txt
     chmod 0660 /persist/gyro_cal_data.txt
