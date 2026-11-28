@@ -1,7 +1,7 @@
 # Android 10 System-as-Root fstab for Xiaomi Mi Pad 3 (cappu / mt8173)
 # Derived from official V10.2.1.0.NCICNXM fstab.mt8173 (11230000.MSDC0)
 # <src>                                                           <mnt_point>  <type>  <mnt_flags and options>                                      <fs_mgr_flags>
-/dev/block/platform/soc/11230000.mmc/by-name/system               /            ext4    ro,barrier=1                                                 wait,first_stage_mount
+/dev/block/platform/soc/11230000.mmc/by-name/system               /system            ext4    ro,barrier=1                                                 wait,first_stage_mount
 /dev/block/platform/soc/11230000.mmc/by-name/userdata    /data        ext4    noatime,nosuid,nodev,noauto_da_alloc,errors=panic            wait,check,reservedsize=128M,encryptable=/dev/block/platform/soc/11230000.mmc/by-name/metadata
 /dev/block/platform/soc/11230000.mmc/by-name/cache       /cache       ext4    noatime,nosuid,nodev,noauto_da_alloc,discard                 wait,check
 /dev/block/platform/soc/11230000.mmc/by-name/protect1    /protect_f   ext4    noatime,nosuid,nodev,noauto_da_alloc,commit=1,nodelalloc     wait,check,formattable

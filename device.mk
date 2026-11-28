@@ -1,3 +1,5 @@
+PRODUCT_SHIPPING_API_LEVEL := 24
+
 DEVICE_PACKAGE_OVERLAYS += $(LOCAL_PATH)/overlay
 
 PRODUCT_AAPT_CONFIG := normal large xlarge hdpi xhdpi xxhdpi
