@@ -1,0 +1,3 @@
+/dev/dri(/.*)?                 u:object_r:gpu_device:s0
+/dev/pvr_sync                  u:object_r:gpu_device:s0
+/dev/mtk_disp_mgr              u:object_r:graphics_device:s0

@@ -2,6 +2,7 @@
  * Clean-room ABI & HAL1 callback/ANativeWindowBuffer compatibility shims for
  * Xiaomi Mi Pad 3 (cappu) Android 7.0 blobs running on LineageOS 17.1 (Android 10).
  */
+#include <android/fdsan.h>
 #include <android/log.h>
 #include <dlfcn.h>
 #include <errno.h>
@@ -857,9 +858,15 @@ uint8_t __cxa_type_match(void*, void*, bool, void**) {
 
 void _ZN7android5FenceD1Ev(void* self) {
     int* fd_ptr = reinterpret_cast<int*>(reinterpret_cast<char*>(self) + sizeof(int32_t));
-    if (*fd_ptr >= 0) {
-        close(*fd_ptr);
+    int fd = *fd_ptr;
+    if (fd >= 0) {
         *fd_ptr = -1;
+        if (&android_fdsan_get_owner_tag != nullptr && android_fdsan_close_with_tag != nullptr) {
+            uint64_t tag = android_fdsan_get_owner_tag(fd);
+            android_fdsan_close_with_tag(fd, tag);
+        } else {
+            close(fd);
+        }
     }
 }
 

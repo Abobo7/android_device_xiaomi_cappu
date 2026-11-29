@@ -5,6 +5,7 @@ cc_library_shared {
         "libdl",
         "liblog",
         "libutils",
+        "libcamera_metadata",
     ],
     header_libs: [
         "libhardware_headers",

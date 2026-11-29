@@ -1,0 +1,3 @@
+type proc_ged, fs_type, mlstrustedobject, proc_type;
+type proc_mtk_m4u, fs_type, mlstrustedobject, proc_type;
+type proc_mtk_cmdq, fs_type, mlstrustedobject, proc_type;

@@ -91,4 +91,7 @@ USE_XML_AUDIO_POLICY_CONF := 1
 
 MALLOC_SVELTE := true
 
+# Clean-room SELinux vendor policies
+BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
+
 -include vendor/xiaomi/cappu/BoardConfigVendor.mk
