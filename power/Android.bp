@@ -1,0 +1,17 @@
+cc_library_shared {
+    name: "power.mt8173",
+    relative_install_path: "hw",
+    proprietary: true,
+    init_rc: ["vendor.power-hal-1-0.cappu.rc"],
+    srcs: ["power.c"],
+    shared_libs: [
+        "libcutils",
+        "liblog",
+    ],
+    header_libs: ["libhardware_headers"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}

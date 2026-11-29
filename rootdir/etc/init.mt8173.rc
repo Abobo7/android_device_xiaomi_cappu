@@ -291,6 +291,14 @@ on boot
     chmod 0660 /proc/hps/down_threshold
     chown system system /proc/hps/up_threshold
     chmod 0660 /proc/hps/up_threshold
+    chown system system /proc/hps/enabled
+    chmod 0660 /proc/hps/enabled
+    chown system system /proc/hps/rush_boost_enabled
+    chmod 0660 /proc/hps/rush_boost_enabled
+    chown system system /proc/hps/input_boost_enabled
+    chmod 0660 /proc/hps/input_boost_enabled
+    chown system system /proc/gpufreq/gpufreq_opp_freq
+    chmod 0660 /proc/gpufreq/gpufreq_opp_freq
 
 on property:ro.board.platform=mt8173
     chown system system /sys/devices/system/cpu/cpufreq/interactive/hispeed_freq
@@ -371,12 +379,15 @@ service akmd09911 /vendor/bin/akmd09911
     user system
     group system misc input
 
-# cappu-perf-60fps: Dual-DSI anti-flicker + 6-core big.LITTLE (4xA53 + 2xA72) + GX6250 598MHz race-to-idle
+# cappu-perf-60fps: 4-State Hybrid CPU/GPU Scheduler (4xA53 + 2xA72 + GX6250 dynamic DVFS)
 on boot
     write /d/dispsys "lowpower:0,0"
     write /d/dispsys "lowpower:3,0"
     write /d/dispsys "lowpower:4,0"
     write /d/dispsys "lowpower:5,1"
+    write /proc/hps/rush_boost_enabled 0
+    write /proc/hps/input_boost_enabled 0
+    write /proc/hps/num_limit_power_serv "4 2"
     write /proc/hps/num_base_perf_serv "4 2"
     write /proc/hps/enabled 0
     write /sys/devices/system/cpu/cpu1/online 1
@@ -389,17 +400,30 @@ on boot
     write /dev/cpuset/system-background/cpus 0-3
     write /dev/cpuset/background/cpus 0-2
     write /dev/cpuset/restricted/cpus 0-3
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/go_hispeed_load 80
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/above_hispeed_delay 0
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_min_freq 507000
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_max_freq 1703000
+    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/go_hispeed_load 85
+    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/hispeed_freq 1300000
+    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/target_loads "75 1105000:80 1300000:85 1508000:90"
+    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/above_hispeed_delay "20000 1508000:40000"
     write /sys/devices/system/cpu/cpu0/cpufreq/interactive/min_sample_time 40000
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/timer_rate 15000
-    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/hispeed_freq 1404000
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/go_hispeed_load 80
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/above_hispeed_delay 0
+    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/timer_rate 20000
+    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/timer_slack 40000
+    write /sys/devices/system/cpu/cpu0/cpufreq/interactive/boostpulse_duration 80000
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_min_freq 507000
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_max_freq 2106000
+    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/go_hispeed_load 90
+    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/hispeed_freq 1404000
+    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/target_loads "80 1001000:85 1404000:88 1807000:95"
+    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/above_hispeed_delay "20000 1404000:40000 1807000:60000"
     write /sys/devices/system/cpu/cpu4/cpufreq/interactive/min_sample_time 40000
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/timer_rate 15000
-    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/hispeed_freq 1807000
-    write /proc/gpufreq/gpufreq_opp_freq 598000
+    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/timer_rate 20000
+    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/timer_slack 60000
+    write /sys/devices/system/cpu/cpu4/cpufreq/interactive/boostpulse_duration 80000
+    write /sys/module/ged/parameters/g_gpu_timer_based_emu 0
+    write /proc/gpufreq/gpufreq_opp_freq 0
+    write /sys/kernel/debug/ged/hal/custom_boost_gpu_freq 0
+    write /sys/kernel/debug/ged/hal/custom_upbound_gpu_freq 4
     chcon -R u:object_r:gpu_device:s0 /dev/dri
 
 on property:sys.boot_completed=1
@@ -407,6 +431,10 @@ on property:sys.boot_completed=1
     write /d/dispsys "lowpower:3,0"
     write /d/dispsys "lowpower:4,0"
     write /d/dispsys "lowpower:5,1"
+    write /proc/hps/rush_boost_enabled 0
+    write /proc/hps/input_boost_enabled 0
+    write /proc/hps/num_limit_power_serv "4 2"
+    write /proc/hps/num_base_perf_serv "4 2"
     write /proc/hps/enabled 0
     write /sys/devices/system/cpu/cpu1/online 1
     write /sys/devices/system/cpu/cpu2/online 1
@@ -418,5 +446,8 @@ on property:sys.boot_completed=1
     write /dev/cpuset/system-background/cpus 0-3
     write /dev/cpuset/background/cpus 0-2
     write /dev/cpuset/restricted/cpus 0-3
-    write /proc/gpufreq/gpufreq_opp_freq 598000
+    write /sys/module/ged/parameters/g_gpu_timer_based_emu 0
+    write /proc/gpufreq/gpufreq_opp_freq 0
+    write /sys/kernel/debug/ged/hal/custom_boost_gpu_freq 0
+    write /sys/kernel/debug/ged/hal/custom_upbound_gpu_freq 4
     chcon -R u:object_r:gpu_device:s0 /dev/dri

@@ -1,6 +1,7 @@
 genfscon proc /ged u:object_r:proc_ged:s0
 genfscon proc /m4u u:object_r:proc_mtk_m4u:s0
 genfscon proc /mtk_cmdq u:object_r:proc_mtk_cmdq:s0
+genfscon debugfs /ged u:object_r:debugfs_ged:s0
 genfscon sysfs /devices/soc/11009000.i2c/i2c-6/6-0055/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/mediatek,battery_common/power_supply u:object_r:sysfs_batteryinfo:s0
 genfscon sysfs /devices/platform/leds-mt65xx/leds u:object_r:sysfs_leds:s0
