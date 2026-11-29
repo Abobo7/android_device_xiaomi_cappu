@@ -92,7 +92,7 @@ PRODUCT_PACKAGES += \
     libshim_cappu \
     libbt_cappu_shim
 
-$(call inherit-product, frameworks/native/build/tablet-10in-xhdpi-2048-dalvik-heap.mk)
+# 4GB QXGA Dalvik heap is configured directly in system.prop (256m growthlimit / 512m heap)
 $(call inherit-product, vendor/xiaomi/cappu/cappu-vendor.mk)
 
 # Prefer clean-room KTD2026 lights.mt8173 HAL over stock blob

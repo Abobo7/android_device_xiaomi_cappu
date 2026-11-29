@@ -53,6 +53,7 @@
 #define GED_TIMER_EMU      "/sys/module/ged/parameters/g_gpu_timer_based_emu"
 #define GED_BOOST_GPU_FREQ "/sys/kernel/debug/ged/hal/custom_boost_gpu_freq"
 #define GED_MAX_GPU_FREQ   "/sys/kernel/debug/ged/hal/custom_upbound_gpu_freq"
+#define FT5X46_WAKEUP_MODE "/sys/devices/soc/11007000.i2c/i2c-4/4-0038/wakeup_mode"
 
 #define CAPPU_NS_PER_MS                  1000000LL
 #define CAPPU_NS_PER_SEC                 1000000000LL
@@ -320,6 +321,7 @@ static void power_init(struct power_module *module) {
         g_interactive = true;
         restore_screen_on_topology_locked();
         set_gpu_boost_locked(0);
+        sysfs_write_quiet(FT5X46_WAKEUP_MODE, "1");
 
         if (pthread_create(&g_worker_thread, NULL, power_boost_worker, NULL) == 0) {
             pthread_detach(g_worker_thread);
@@ -475,8 +477,11 @@ static void power_hint(struct power_module *module, power_hint_t hint, void *dat
 
 static void power_set_feature(struct power_module *module, feature_t feature, int state) {
     (void)module;
-    (void)feature;
-    (void)state;
+    if (feature == POWER_FEATURE_DOUBLE_TAP_TO_WAKE) {
+        const char *val = (state != 0) ? "1" : "0";
+        sysfs_write(FT5X46_WAKEUP_MODE, val);
+        ALOGI("POWER_FEATURE_DOUBLE_TAP_TO_WAKE -> %s", val);
+    }
 }
 
 static ssize_t power_get_number_of_platform_modes(struct power_module *module) {

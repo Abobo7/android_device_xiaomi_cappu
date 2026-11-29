@@ -17,8 +17,9 @@
     <integer name="config_defaultNotificationLedOn">1000</integer>
     <integer name="config_defaultNotificationLedOff">2500</integer>
 
-    <!-- Lid / Hall sensor smart cover support -->
+    <!-- Lid / Hall sensor smart cover & FocalTech FT5x46 Double-Tap-to-Wake -->
     <bool name="config_lidControlsSleep">true</bool>
+    <bool name="config_supportDoubleTapWake">true</bool>
 
     <!-- Wi-Fi dual-band 802.11ac (Broadcom BCM4356) -->
     <bool translatable="false" name="config_wifi_dual_band_support">true</bool>
