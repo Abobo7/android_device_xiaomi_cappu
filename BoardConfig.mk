@@ -76,6 +76,6 @@ USE_XML_AUDIO_POLICY_CONF := 1
 MALLOC_SVELTE := true
 
 BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
-BOARD_PLAT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/private
+BOARD_PLAT_PRIVATE_SEPOLICY_DIR += $(DEVICE_PATH)/sepolicy/private
 
 -include vendor/xiaomi/cappu/BoardConfigVendor.mk
