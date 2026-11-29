@@ -1,0 +1,174 @@
+# Power HAL (4-State Clean-Room power.mt8173.so + FT5x46 DT2W)
+allow hal_power_default sysfs:dir r_dir_perms;
+allow hal_power_default sysfs:lnk_file r_file_perms;
+allow hal_power_default sysfs:file rw_file_perms;
+allow hal_power_default sysfs_devices_system_cpu:dir r_dir_perms;
+allow hal_power_default sysfs_devices_system_cpu:file rw_file_perms;
+allow hal_power_default proc:dir r_dir_perms;
+allow hal_power_default proc:file rw_file_perms;
+allow hal_power_default debugfs_ged:dir r_dir_perms;
+allow hal_power_default debugfs_ged:file rw_file_perms;
+allow hal_power_default cgroup:dir r_dir_perms;
+allow hal_power_default cgroup:file rw_file_perms;
+
+# Light & Health HALs (Dual-DSI backlight + KTD2026 breathing LED + BQ27520 fuel gauge)
+allow hal_light_default sysfs:dir r_dir_perms;
+allow hal_light_default sysfs:lnk_file r_file_perms;
+allow hal_light_default sysfs:file rw_file_perms;
+allow hal_light_default sysfs_leds:dir r_dir_perms;
+allow hal_light_default sysfs_leds:lnk_file r_file_perms;
+allow hal_light_default sysfs_leds:file rw_file_perms;
+
+allow hal_health_default sysfs:dir r_dir_perms;
+allow hal_health_default sysfs:lnk_file r_file_perms;
+allow hal_health_default sysfs:file r_file_perms;
+
+# Sensors HAL (android.hardware.sensors@1.0-service.cappu)
+allow hal_sensors_default sensors_device:chr_file rw_file_perms;
+allow hal_sensors_default input_device:dir r_dir_perms;
+allow hal_sensors_default input_device:chr_file rw_file_perms;
+allow hal_sensors_default sysfs:dir r_dir_perms;
+allow hal_sensors_default sysfs:lnk_file r_file_perms;
+allow hal_sensors_default sysfs:file rw_file_perms;
+allow hal_sensors_default cappu_nvdata_file:dir r_dir_perms;
+allow hal_sensors_default cappu_nvdata_file:file r_file_perms;
+allow hal_sensors_default vendor_data_file:dir create_dir_perms;
+allow hal_sensors_default vendor_data_file:file create_file_perms;
+
+# Camera HAL (OV13855 + S5K5E8YX)
+vndbinder_use(hal_camera_default)
+allow hal_camera_default camera_device:chr_file rw_file_perms;
+allow hal_camera_default video_device:chr_file rw_file_perms;
+allow hal_camera_default graphics_device:chr_file rw_file_perms;
+allow hal_camera_default gpu_device:chr_file rw_file_perms;
+allow hal_camera_default proc_mtk_m4u:file rw_file_perms;
+allow hal_camera_default proc_ged:file rw_file_perms;
+allowxperm hal_camera_default proc_ged:file ioctl { 0x6700-0x67ff };
+allow hal_camera_default sysfs:dir r_dir_perms;
+allow hal_camera_default sysfs:lnk_file r_file_perms;
+allow hal_camera_default sysfs:file r_file_perms;
+allow hal_camera_default cappu_nvdata_file:dir r_dir_perms;
+allow hal_camera_default cappu_nvdata_file:file r_file_perms;
+allow hal_camera_default nvram_block_device:chr_file r_file_perms;
+allow hal_camera_default system_data_file:lnk_file r_file_perms;
+allow hal_camera_default kmsg_device:chr_file getattr;
+allow hal_camera_default self:capability { sys_nice };
+
+# Audio HAL (RT5659 + Dual TFA9891)
+allow hal_audio_default audio_device:chr_file rw_file_perms;
+allow hal_audio_default cappu_nvdata_file:dir r_dir_perms;
+allow hal_audio_default cappu_nvdata_file:file rw_file_perms;
+allow hal_audio_default system_data_file:lnk_file r_file_perms;
+allow hal_audio_default kmsg_device:chr_file getattr;
+allow hal_audio_default sysfs:dir r_dir_perms;
+allow hal_audio_default sysfs:lnk_file r_file_perms;
+allow hal_audio_default sysfs:file rw_file_perms;
+
+# Bluetooth & Wi-Fi HALs (Broadcom BCM4356)
+allow hal_bluetooth_default hci_attach_dev:chr_file rw_file_perms;
+allow hal_bluetooth_default sysfs:dir r_dir_perms;
+allow hal_bluetooth_default sysfs:lnk_file r_file_perms;
+allow hal_bluetooth_default sysfs:file rw_file_perms;
+allow hal_bluetooth_default cappu_nvdata_file:dir r_dir_perms;
+allow hal_bluetooth_default cappu_nvdata_file:file r_file_perms;
+
+allow hal_wifi_default sysfs:dir r_dir_perms;
+allow hal_wifi_default sysfs:lnk_file r_file_perms;
+allow hal_wifi_default sysfs:file rw_file_perms;
+allow hal_wifi_default sysfs_wlan_fwpath:file rw_file_perms;
+allow hal_wifi_default cappu_nvdata_file:dir r_dir_perms;
+allow hal_wifi_default cappu_nvdata_file:file r_file_perms;
+
+allow hal_wifi_supplicant_default hci_attach_dev:chr_file rw_file_perms;
+allow hal_wifi_supplicant_default sysfs:dir r_dir_perms;
+allow hal_wifi_supplicant_default sysfs:lnk_file r_file_perms;
+allow hal_wifi_supplicant_default sysfs:file r_file_perms;
+allow hal_wifi_supplicant_default vendor_data_file:dir create_dir_perms;
+allow hal_wifi_supplicant_default vendor_data_file:file create_file_perms;
+allow hal_wifi_supplicant_default vendor_data_file:sock_file create_file_perms;
+
+# Memtrack, Graphics & MediaCodec HALs
+allow hal_memtrack_default debugfs_ion:dir r_dir_perms;
+allow hal_memtrack_default debugfs_ion:file r_file_perms;
+
+vndbinder_use(hal_graphics_composer_default)
+set_prop(hal_graphics_composer_default, vendor_default_prop)
+allow {
+    appdomain
+    system_server
+    surfaceflinger
+    mediacodec
+    hal_camera_default
+    hal_graphics_composer_default
+} hal_graphics_allocator_default:fifo_file rw_file_perms;
+
+allow system_server gpu_device:chr_file rw_file_perms;
+
+allow mediacodec video_device:chr_file rw_file_perms;
+allow mediacodec sysfs:dir r_dir_perms;
+allow mediacodec sysfs:lnk_file r_file_perms;
+allow mediacodec sysfs:file r_file_perms;
+
+# Kernel bcmdhd factory Wi-Fi MAC reader (/nvdata/APCFG/APRDEB/WIFI) & ueventd
+allow kernel cappu_nvdata_file:dir search;
+allow kernel cappu_nvdata_file:file r_file_perms;
+allow ueventd self:capability { sys_nice };
+
+# Vendor init
+allow vendor_init debugfs_dispsys:file rw_file_perms;
+allow vendor_init debugfs_ged:dir r_dir_perms;
+allow vendor_init debugfs_ged:file { getattr open read write setattr };
+allow vendor_init sysfs:dir r_dir_perms;
+allow vendor_init sysfs:file { getattr open read write setattr };
+allow vendor_init sysfs_leds:dir r_dir_perms;
+allow vendor_init sysfs_leds:file { getattr open read write setattr };
+allow vendor_init sysfs_wlan_fwpath:file { getattr open read write setattr };
+allow vendor_init proc:dir r_dir_perms;
+allow vendor_init proc:file { getattr open read write setattr };
+allow vendor_init proc_net:dir r_dir_perms;
+allow vendor_init proc_net:file rw_file_perms;
+allow vendor_init cgroup:dir create_dir_perms;
+allow vendor_init cgroup:file rw_file_perms;
+allow vendor_init cappu_nvdata_file:dir create_dir_perms;
+allow vendor_init cappu_nvdata_file:file create_file_perms;
+allow vendor_init frp_block_device:lnk_file setattr;
+allow vendor_init vendor_data_file:dir create_dir_perms;
+allow vendor_init wpa_data_file:dir create_dir_perms;
+
+# ION debugfs directory search across graphics/media/app domains
+allow {
+    appdomain
+    bootanim
+    surfaceflinger
+    system_server
+    mediacodec
+    mediaswcodec
+    hal_camera_default
+    hal_graphics_allocator_default
+    hal_graphics_composer_default
+} debugfs_ion:dir search;
+
+# Allow traversing /dev/dri directory (PowerVR DRM renderD128 & card0 live under /dev/dri/)
+allow domain gpu_device:dir r_dir_perms;
+add_service(hal_graphics_composer_default, guiext_vndservice)
+allow { hal_graphics_allocator_default hal_camera_default mediacodec pq_daemon } guiext_vndservice:service_manager find;
+set_prop(hal_graphics_composer_default, debug_prop)
+set_prop(hal_wifi_default, vendor_default_prop)
+allow vendor_init bluetooth_efs_file:dir create_dir_perms;
+
+# Allow init-launched vendor HALs using clean-room ABI/UART shims via setenv LD_PRELOAD
+allow init {
+    hal_graphics_allocator_default
+    hal_graphics_composer_default
+    hal_audio_default
+    hal_camera_default
+    hal_bluetooth_default
+    mediacodec
+}:process noatsecure;
+
+# Allow vendor_init to relabel non-EAS /dev/stune & /dev/blkio stub dirs created by early-init to cgroup
+allow vendor_init device:dir { getattr open read search relabelfrom };
+allow vendor_init device:file { getattr relabelfrom };
+
+allow vendor_init cgroup:dir relabelto;
+allow vendor_init cgroup:file relabelto;

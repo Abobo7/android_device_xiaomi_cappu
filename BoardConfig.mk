@@ -29,7 +29,7 @@ BOARD_RAMDISK_OFFSET := 0x09000000
 BOARD_SECOND_OFFSET := 0x00f00000
 BOARD_KERNEL_TAGS_OFFSET := 0x0e000000
 BOARD_MKBOOTIMG_ARGS := --kernel_offset 0x00080000 --ramdisk_offset 0x09000000 --second_offset 0x00f00000 --tags_offset 0x0e000000
-BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 androidboot.boot_devices=soc/11230000.mmc androidboot.selinux=permissive
+BOARD_KERNEL_CMDLINE := bootopt=64S3,32N2,64N2 androidboot.boot_devices=soc/11230000.mmc androidboot.selinux=enforcing
 BOARD_KERNEL_IMAGE_NAME := Image.gz-dtb
 TARGET_KERNEL_ARCH := arm64
 TARGET_KERNEL_HEADER_ARCH := arm64
@@ -84,7 +84,7 @@ TARGET_LD_SHIM_LIBS := \
     /system/vendor/lib/egl/libGLESv1_CM_mtk.so|libshim_cappu.so \
     /system/vendor/lib/egl/libGLESv2_mtk.so|libshim_cappu.so \
     /system/vendor/lib64/egl/libGLESv1_CM_mtk.so|libshim_cappu.so \
-    /system/vendor/lib64/egl/libGLESv2_mtk.so|libshim_cappu.so
+    /system/vendor/lib64/egl/libGLESv2_mtk.so|libshim_cappu.so \n    /system/vendor/lib/hw/hwcomposer.mt8173.so|libshim_cappu.so \n    /system/vendor/lib64/hw/hwcomposer.mt8173.so|libshim_cappu.so \n    /system/vendor/lib/libcam_utils.so|libshim_cappu.so \n    /system/vendor/lib64/libcam_utils.so|libshim_cappu.so \n    /system/vendor/lib/libaudiocomponentengine.so|libshim_cappu.so \n    /system/vendor/lib64/libaudiocomponentengine.so|libshim_cappu.so
 
 # Audio (XML Audio Policy verified from stock V10.2.1.0.NCICNXM)
 USE_XML_AUDIO_POLICY_CONF := 1

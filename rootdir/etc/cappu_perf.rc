@@ -1,9 +1,9 @@
-# Enable native SurfaceFlinger pure GPU composition on boot completion (eliminates HWC 1.4 IPC round-trips)
-service cappu-sf-gpu /system/bin/sh -c "service call SurfaceFlinger 1008 i32 1"
+# Enable native SurfaceFlinger pure GPU composition on boot completion (SELinux Enforcing compliant, zero su)
+service cappu-sf-gpu /system/bin/sh -c "/system/bin/service call SurfaceFlinger 1008 i32 1"
     class late_start
-    user root
-    group root system graphics
-    seclabel u:r:su:s0
+    user system
+    group system shell graphics
+    seclabel u:r:shell:s0
     oneshot
     disabled
 

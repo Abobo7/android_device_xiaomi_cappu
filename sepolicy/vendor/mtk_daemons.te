@@ -1,0 +1,114 @@
+# PowerVR GX6250 user-space init
+type pvrsrvctl, domain;
+type pvrsrvctl_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(pvrsrvctl)
+allow pvrsrvctl gpu_device:chr_file rw_file_perms;
+allow pvrsrvctl proc_ged:file rw_file_perms;
+allow pvrsrvctl sysfs:dir r_dir_perms;
+allow pvrsrvctl sysfs:file rw_file_perms;
+allow pvrsrvctl self:capability { sys_admin };
+
+# MTK NVRAM daemon
+type nvram_daemon, domain;
+type nvram_daemon_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(nvram_daemon)
+vndbinder_use(nvram_daemon)
+allow nvram_daemon block_device:dir r_dir_perms;
+allow nvram_daemon nvram_block_device:blk_file rw_file_perms;
+allow nvram_daemon nvram_block_device:chr_file r_file_perms;
+allow nvram_daemon cappu_nvdata_file:dir create_dir_perms;
+allow nvram_daemon cappu_nvdata_file:file create_file_perms;
+allow nvram_daemon sysfs:dir r_dir_perms;
+allow nvram_daemon sysfs:file r_file_perms;
+allow nvram_daemon vendor_shell_exec:file rx_file_perms;
+allow nvram_daemon vendor_toolbox_exec:file rx_file_perms;
+
+# MTK TrustZone / RPMB daemons (kisd, rpmb_svc)
+type mtk_sec_daemon, domain;
+type mtk_sec_daemon_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(mtk_sec_daemon)
+allow mtk_sec_daemon tee_device:chr_file rw_file_perms;
+allow mtk_sec_daemon block_device:dir r_dir_perms;
+allow mtk_sec_daemon nvram_block_device:blk_file rw_file_perms;
+allow mtk_sec_daemon cappu_nvdata_file:dir create_dir_perms;
+allow mtk_sec_daemon cappu_nvdata_file:file create_file_perms;
+
+# MTK Display Picture Quality & GUIExt daemons (pq, aal, guiext-server)
+type pq_daemon, domain;
+type pq_daemon_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(pq_daemon)
+vndbinder_use(pq_daemon)
+allow pq_daemon graphics_device:chr_file rw_file_perms;
+allow pq_daemon proc_mtk_cmdq:file rw_file_perms;
+allowxperm pq_daemon proc_mtk_cmdq:file ioctl { 0x7800-0x78ff };
+allow pq_daemon proc_ged:file rw_file_perms;
+allowxperm pq_daemon proc_ged:file ioctl { 0x6700-0x67ff };
+allow pq_daemon sensors_device:chr_file rw_file_perms;
+
+# MTK Thermal management daemons (thermal_manager, thermal, thermald)
+type thermal_daemon, domain;
+type thermal_daemon_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(thermal_daemon)
+allow thermal_daemon proc:dir r_dir_perms;
+allow thermal_daemon proc:file rw_file_perms;
+allow thermal_daemon sysfs:dir r_dir_perms;
+allow thermal_daemon sysfs:file rw_file_perms;
+allow thermal_daemon cappu_nvdata_file:dir create_dir_perms;
+allow thermal_daemon cappu_nvdata_file:file create_file_perms;
+
+# AKM09911 Compass & MSensor daemons
+type sensors_daemon, domain;
+type sensors_daemon_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(sensors_daemon)
+allow sensors_daemon sensors_device:chr_file rw_file_perms;
+allow sensors_daemon input_device:dir r_dir_perms;
+allow sensors_daemon input_device:chr_file rw_file_perms;
+allow sensors_daemon sysfs:dir r_dir_perms;
+allow sensors_daemon sysfs:file rw_file_perms;
+allow sensors_daemon cappu_nvdata_file:dir create_dir_perms;
+allow sensors_daemon cappu_nvdata_file:file create_file_perms;
+
+# Clean-room NXP TFA9891 Dual SmartPA cold-boot calibration daemon
+type tfa_init, domain;
+type tfa_init_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(tfa_init)
+allow tfa_init audio_device:chr_file rw_file_perms;
+allow tfa_init audio_device:dir r_dir_perms;
+
+# Clean-room BCM4356 Bluetooth factory MAC exporter
+type cappu_btmac, domain;
+type cappu_btmac_exec, exec_type, vendor_file_type, file_type;
+init_daemon_domain(cappu_btmac)
+allow cappu_btmac vendor_shell_exec:file rx_file_perms;
+allow cappu_btmac vendor_toolbox_exec:file rx_file_perms;
+allow cappu_btmac cappu_nvdata_file:dir r_dir_perms;
+allow cappu_btmac cappu_nvdata_file:file r_file_perms;
+allow cappu_btmac vendor_data_file:dir create_dir_perms;
+allow cappu_btmac vendor_data_file:file create_file_perms;
+set_prop(cappu_btmac, exported_bluetooth_prop)
+
+# Additional verified runtime permissions from Stage 3A pre-flight
+set_prop(nvram_daemon, vendor_default_prop)
+allow nvram_daemon nvram_block_device:chr_file rw_file_perms;
+allow nvram_daemon kmsg_device:chr_file { getattr open write };
+allow nvram_daemon system_data_file:lnk_file r_file_perms;
+
+set_prop(mtk_sec_daemon, vendor_default_prop)
+allow mtk_sec_daemon self:capability { setuid sys_rawio };
+allow mtk_sec_daemon sysfs:dir r_dir_perms;
+allow mtk_sec_daemon sysfs:file r_file_perms;
+
+set_prop(sensors_daemon, vendor_default_prop)
+
+allow thermal_daemon vendor_data_file:dir create_dir_perms;
+allow thermal_daemon vendor_data_file:file create_file_perms;
+allow thermal_daemon self:capability { chown fowner };
+allowxperm mtk_sec_daemon nvram_block_device:blk_file ioctl { 0xb300-0xb3ff };
+set_prop(nvram_daemon, system_prop)
+set_prop(mtk_sec_daemon, system_prop)
+dontaudit nvram_daemon shell_exec:file { execute read open getattr };
+dontaudit sensors_daemon ctl_start_prop:property_service set;
+allow cappu_btmac bluetooth_efs_file:dir create_dir_perms;
+allow cappu_btmac bluetooth_efs_file:file create_file_perms;
+
+set_prop(cappu_btmac, bluetooth_prop)

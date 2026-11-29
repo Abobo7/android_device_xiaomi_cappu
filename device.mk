@@ -31,7 +31,7 @@ PRODUCT_COPY_FILES +=     $(LOCAL_PATH)/audio/audio_policy_configuration.xml:$(T
 
 # Capacitive Touch & Touchscreen Keylayout
 PRODUCT_COPY_FILES += \
-    $(LOCAL_PATH)/keylayout/ft5x46.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/ft5x46.kl
+    $(LOCAL_PATH)/keylayout/ft5x46.kl:$(TARGET_COPY_OUT_VENDOR)/usr/keylayout/ft5x46.kl \n    $(LOCAL_PATH)/bluetooth/init.cappu.btmac.sh:$(TARGET_COPY_OUT_VENDOR)/bin/init.cappu.btmac.sh
 
 # First-Stage Ramdisk fstab & Rootdir Init
 PRODUCT_COPY_FILES += \

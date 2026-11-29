@@ -50,6 +50,7 @@
 /* GED custom_boost_gpu_freq / custom_upbound_gpu_freq ui32FreqLevel:
  * 0=253.5MHz, 1=299MHz, 2=396.5MHz (931mV), 3=455MHz, 4=598MHz */
 #define GPUFREQ_OPP_FREQ   "/proc/gpufreq/gpufreq_opp_freq"
+#define GPUFREQ_INPUT_BST  "/proc/gpufreq/gpufreq_input_boost"
 #define GED_TIMER_EMU      "/sys/module/ged/parameters/g_gpu_timer_based_emu"
 #define GED_BOOST_GPU_FREQ "/sys/kernel/debug/ged/hal/custom_boost_gpu_freq"
 #define GED_MAX_GPU_FREQ   "/sys/kernel/debug/ged/hal/custom_upbound_gpu_freq"
@@ -225,6 +226,7 @@ static void restore_screen_on_topology_locked(void) {
 
     sysfs_write_quiet(GED_TIMER_EMU, "0");
     sysfs_write_quiet(GPUFREQ_OPP_FREQ, "0");
+    sysfs_write_quiet(GPUFREQ_INPUT_BST, "0");
 }
 
 

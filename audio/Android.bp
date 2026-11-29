@@ -1,0 +1,14 @@
+cc_binary {
+    name: "cappu_tfa_init",
+    proprietary: true,
+    srcs: ["cappu_tfa_init.c"],
+    shared_libs: [
+        "liblog",
+        "libtinyalsa",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+}

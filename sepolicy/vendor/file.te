@@ -2,3 +2,7 @@ type proc_ged, fs_type, mlstrustedobject, proc_type;
 type proc_mtk_m4u, fs_type, mlstrustedobject, proc_type;
 type proc_mtk_cmdq, fs_type, mlstrustedobject, proc_type;
 type debugfs_ged, fs_type, debugfs_type;
+type debugfs_ion, fs_type, mlstrustedobject, debugfs_type;
+type debugfs_dispsys, fs_type, debugfs_type;
+type nvram_block_device, dev_type;
+type cappu_nvdata_file, file_type;
