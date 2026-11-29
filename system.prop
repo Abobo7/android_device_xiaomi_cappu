@@ -29,7 +29,7 @@ camera.disable_zsl_mode=1
 ro.mediatek.platform=MT8173
 ro.mtk_key_manager_kb_path=1
 ro.sys.sdcardfs=true
-persist.sys.usb.config=mtp,adb
+persist.sys.usb.config=mtp
 
 # 4GB LPDDR3 + 1536x2048 QXGA Dalvik/ART Heap Configuration
 dalvik.vm.heapstartsize=16m

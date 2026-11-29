@@ -1,6 +1,6 @@
 cc_library_shared {
     name: "libskia_cappu_stub",
     srcs: ["skia_stub.cpp"],
-    compile_multilib: "32",
+    compile_multilib: "both",
     vendor: true,
 }
