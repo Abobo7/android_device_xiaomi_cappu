@@ -2,13 +2,20 @@ cc_library_shared {
     name: "libshim_cappu",
     srcs: ["libshim_cappu.cpp"],
     shared_libs: [
-        "libdl",
-        "liblog",
-        "libutils",
         "libcamera_metadata",
+        "libcutils",
+        "libdl",
+        "libhardware",
+        "liblog",
+        "libui",
+        "libutils",
     ],
     header_libs: [
+        "libarect_headers",
         "libhardware_headers",
+        "libmath_headers",
+        "libnativebase_headers",
+        "libnativewindow_headers",
         "libui_headers",
     ],
     cflags: [
