@@ -37,7 +37,7 @@ PRODUCT_PACKAGES +=     power.mt8173     lights.mt8173     cappu_tfa_init     li
 # Prefer clean-room HALs, EGL config & Android 10 XML policies over stock blobs
 PRODUCT_COPY_FILES := $(filter-out %/lights.mt8173.so,$(PRODUCT_COPY_FILES))
 PRODUCT_COPY_FILES := $(filter-out %/power.mt8173.so,$(PRODUCT_COPY_FILES))
-PRODUCT_COPY_FILES := $(filter-out %/egl.cfg,$(PRODUCT_COPY_FILES))
-PRODUCT_COPY_FILES := $(filter-out vendor/xiaomi/cappu/%/media_codecs_mediatek_video.xml,$(PRODUCT_COPY_FILES))
+PRODUCT_COPY_FILES := $(filter-out vendor/xiaomi/cappu/proprietary/vendor/lib/egl/egl.cfg:%,$(PRODUCT_COPY_FILES))
+PRODUCT_COPY_FILES := $(filter-out vendor/xiaomi/cappu/proprietary/etc/media_codecs_mediatek_video.xml:%,$(PRODUCT_COPY_FILES))
 PRODUCT_COPY_FILES := $(filter-out vendor/xiaomi/cappu/proprietary/etc/audio_policy_configuration.xml:%,$(PRODUCT_COPY_FILES))
 PRODUCT_COPY_FILES := $(filter-out vendor/xiaomi/cappu/proprietary/etc/audio_policy_volumes.xml:%,$(PRODUCT_COPY_FILES))
