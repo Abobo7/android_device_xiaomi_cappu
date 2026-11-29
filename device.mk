@@ -32,7 +32,7 @@ PRODUCT_PACKAGES +=     android.hardware.wifi@1.0-service     hostapd     wifico
 PRODUCT_PACKAGES +=     power.mt8173     lights.mt8173     cappu_tfa_init     libEGL_mt8173     libGLESv1_CM_mt8173     libGLESv2_mt8173     libgralloc_keepalive     libhwc_vsync_keepalive     libshim_cappu     libbt_cappu_shim     libskia_cappu_stub
 
 # Inherit proprietary blobs from V10.2.1.0.NCICNXM
-$(call inherit-product, vendor/xiaomi/cappu/cappu-vendor.mk)
+-include vendor/xiaomi/cappu/cappu-vendor.mk
 
 # Prefer clean-room HALs, EGL config & Android 10 XML policies over stock blobs
 PRODUCT_COPY_FILES := $(filter-out %/lights.mt8173.so,$(PRODUCT_COPY_FILES))
