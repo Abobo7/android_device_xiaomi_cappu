@@ -133,3 +133,5 @@ service sno-export /system/bin/sno-export
 
 on property:service.nvram_init=Ready
     start sno-export
+    chmod 0644 /nvdata/APCFG/APRDEB/WIFI
+    chmod 0644 /nvdata/APCFG/APRDEB/WIFI_CUSTOM

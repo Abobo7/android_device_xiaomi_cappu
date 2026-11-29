@@ -51,6 +51,8 @@ on post-fs-data
     symlink /nvdata /data/nvram
     mkdir /nvdata/media 0771 media audio
     restorecon_recursive /nvdata
+    chmod 0644 /nvdata/APCFG/APRDEB/WIFI
+    chmod 0644 /nvdata/APCFG/APRDEB/WIFI_CUSTOM
 
     mkdir /data/key_provisioning 0770 system system
     mkdir /data/drm/wv 0770 drm system
