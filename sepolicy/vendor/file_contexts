@@ -74,10 +74,8 @@
 /dev/block/mmcblk0p22                       u:object_r:cache_block_device:s0
 /dev/block/mmcblk0p20                       u:object_r:nvram_block_device:s0
 /dev/block/mmcblk0p21                       u:object_r:nvram_block_device:s0
-/data/misc/sensord_stor(/.*)?               u:object_r:vendor_data_file:s0
-/data/\.tp(/.*)?                            u:object_r:vendor_data_file:s0
-/system/vendor/bin/sh                       u:object_r:vendor_shell_exec:s0
-/system/vendor/bin/toolbox                  u:object_r:vendor_toolbox_exec:s0
+/data/misc/sensord_stor(/.*)?               u:object_r:cappu_sensor_data_file:s0
+/data/\.tp(/.*)?                            u:object_r:cappu_sensor_data_file:s0
 /dev/block/platform/soc/11230000\.mmc/by-name/para     u:object_r:misc_block_device:s0
 /dev/block/platform/soc/11230000\.mmc/by-name/boot     u:object_r:boot_block_device:s0
 /dev/block/platform/soc/11230000\.mmc/by-name/recovery u:object_r:recovery_block_device:s0

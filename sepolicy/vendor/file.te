@@ -7,3 +7,5 @@ type debugfs_dispsys, fs_type, debugfs_type;
 type nvram_block_device, dev_type;
 type cappu_nvdata_file, file_type;
 type proc_irq_cappu, fs_type, proc_type;
+type cappu_sensor_data_file, file_type, data_file_type, core_data_file_type;
+typeattribute bluetooth_efs_file data_file_type;

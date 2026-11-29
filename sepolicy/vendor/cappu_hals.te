@@ -179,3 +179,8 @@ dontaudit netd self:capability sys_module;
 dontaudit hal_sensors_default null_device:chr_file setattr;
 dontaudit hal_power_default self:capability dac_override;
 allow init proc_irq_cappu:file rw_file_perms;
+
+allow vendor_init cappu_sensor_data_file:dir create_dir_perms;
+allow hal_sensors_default cappu_sensor_data_file:dir create_dir_perms;
+allow hal_sensors_default cappu_sensor_data_file:file create_file_perms;
+allow hal_sensors_default cappu_sensor_data_file:lnk_file create_file_perms;
