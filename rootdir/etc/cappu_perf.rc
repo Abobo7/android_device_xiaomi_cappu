@@ -1,4 +1,3 @@
-# Enable native SurfaceFlinger pure GPU composition on boot completion (SELinux Enforcing compliant, zero su)
 service cappu-sf-gpu /system/bin/sh -c "/system/bin/service call SurfaceFlinger 1008 i32 1"
     class late_start
     user system
@@ -9,3 +8,11 @@ service cappu-sf-gpu /system/bin/sh -c "/system/bin/service call SurfaceFlinger 
 
 on property:sys.boot_completed=1
     start cappu-sf-gpu
+    write /proc/irq/52/smp_affinity 2
+    write /proc/irq/53/smp_affinity 2
+    write /proc/irq/54/smp_affinity 2
+    write /proc/irq/57/smp_affinity 2
+    write /proc/irq/58/smp_affinity 2
+    write /proc/irq/59/smp_affinity 2
+    write /proc/irq/61/smp_affinity 2
+    write /proc/irq/62/smp_affinity 2

@@ -10,3 +10,5 @@ genfscon sysfs /devices/platform/leds-mt65xx/leds u:object_r:sysfs_leds:s0
 genfscon sysfs /devices/soc/11011000.i2c/i2c-8/8-0030/leds u:object_r:sysfs_leds:s0
 genfscon sysfs /module/bcmdhd/parameters/firmware_path u:object_r:sysfs_wlan_fwpath:s0
 genfscon sysfs /module/bcmdhd/parameters/nvram_path u:object_r:sysfs_wlan_fwpath:s0
+
+genfscon proc /irq u:object_r:proc_irq_cappu:s0

@@ -178,3 +178,4 @@ dontaudit { coredomain appdomain } device:file { open write getattr };
 dontaudit netd self:capability sys_module;
 dontaudit hal_sensors_default null_device:chr_file setattr;
 dontaudit hal_power_default self:capability dac_override;
+allow init proc_irq_cappu:file rw_file_perms;
