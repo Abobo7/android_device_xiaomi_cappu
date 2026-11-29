@@ -42,3 +42,10 @@ dalvik.vm.heapmaxfree=16m
 # Wi-Fi 5 (BCM4356 2x2 802.11ac) Initial TCP Receive Window
 net.tcp.default_init_rwnd=60
 net.tcp.buffersize.wifi=524288,1048576,8388608,524288,1048576,8388608
+
+# ART big.LITTLE (4xA53 + 2xA72) instruction set & background dex2oat thread cap
+dalvik.vm.isa.arm64.variant=cortex-a53.a72
+dalvik.vm.isa.arm64.features=default
+dalvik.vm.dex2oat-threads=4
+dalvik.vm.image-dex2oat-threads=4
+dalvik.vm.boot-dex2oat-threads=6

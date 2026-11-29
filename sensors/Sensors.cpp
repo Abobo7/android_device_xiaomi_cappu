@@ -20,7 +20,11 @@
 
 #include <android-base/logging.h>
 
+#include <dirent.h>
+#include <dlfcn.h>
 #include <sys/stat.h>
+#include <sys/timerfd.h>
+#include <unistd.h>
 
 namespace android {
 namespace hardware {
@@ -32,6 +36,22 @@ namespace implementation {
  * If a multi-hal configuration file exists in the proper location,
  * return true indicating we need to use multi-hal functionality.
  */
+
+static void nullLink(const char *p) {
+    struct stat st;
+    if (lstat(p, &st) == 0) { if (S_ISLNK(st.st_mode)) return; unlink(p); }
+    symlink("/dev/null", p);
+}
+static void zeroBoschLogs(void *dso) {
+    int n = 0;
+    for (const char *s : {"data_log", "trace_level", "bsx_datalog", "trace_to_logcat"}) {
+        void *a = dso ? dlsym(dso, s) : nullptr;
+        if (!a) a = dlsym(RTLD_DEFAULT, s);
+        if (a) { *reinterpret_cast<int32_t *>(a) = 0; ++n; }
+    }
+    LOG(INFO) << "Disabled Bosch BSX4 file/trace debug globals (" << n << "/4 cleared)";
+}
+
 static bool UseMultiHal() {
     const std::string& name = MULTI_HAL_CONFIG_FILE_PATH;
     struct stat buffer;
@@ -57,6 +77,8 @@ Sensors::Sensors()
     : mInitCheck(NO_INIT),
       mSensorModule(nullptr),
       mSensorDevice(nullptr) {
+    nullLink("/data/misc/sensord_stor/sensord.log");
+    nullLink("/data/misc/sensord_stor/data_in.log");
     status_t err = OK;
     if (UseMultiHal()) {
         mSensorModule = ::get_multi_hal_module_info();
@@ -106,6 +128,12 @@ Sensors::Sensors()
         }
     }
 
+    zeroBoschLogs(mSensorModule->common.dso);
+    nullLink("/data/misc/sensord_stor/sensord.log");
+    nullLink("/data/misc/sensord_stor/data_in.log");
+    { sensor_t const *l = nullptr; size_t c = mSensorModule->get_sensors_list(mSensorModule, &l);
+      std::lock_guard<std::mutex> lk(mRateLock);
+      for (size_t i = 0; i < c; ++i) { mTypes[l[i].handle] = l[i].type; mPeriods[l[i].handle] = 66667000LL; mActive[l[i].handle] = false; } }
     mInitCheck = OK;
 }
 
@@ -148,13 +176,46 @@ Return<Result> Sensors::setOperationMode(OperationMode mode) {
     return ResultFromStatus(mSensorModule->set_operation_mode((uint32_t)mode));
 }
 
+void Sensors::clampBoschTimerfd() const {
+    bool any = false; int64_t minNs = 200000000LL;
+    for (const auto &kv : mActive) {
+        if (!kv.second) continue;
+        auto t = mTypes.find(kv.first);
+        if (t != mTypes.end() && (t->second == SENSOR_TYPE_LIGHT || t->second == SENSOR_TYPE_PROXIMITY)) continue;
+        any = true;
+        auto p = mPeriods.find(kv.first);
+        if (p != mPeriods.end() && p->second > 0 && p->second < minNs) minNs = p->second;
+    }
+    if (!any || minNs < 20000000LL) return;
+    int64_t tgt = (minNs >= 40000000LL) ? 40000000LL : 20000000LL;
+    DIR *d = opendir("/proc/self/fd");
+    if (!d) return;
+    struct dirent *e; char lb[64], fp[64];
+    while ((e = readdir(d)) != nullptr) {
+        int fd = atoi(e->d_name);
+        if (fd <= 2) continue;
+        snprintf(fp, sizeof(fp), "/proc/self/fd/%d", fd);
+        ssize_t n = readlink(fp, lb, sizeof(lb) - 1);
+        if (n > 0) {
+            lb[n] = 0;
+            if (strcmp(lb, "anon_inode:[timerfd]") == 0) {
+                struct itimerspec cur {}, nx {};
+                if (timerfd_gettime(fd, &cur) == 0 && cur.it_interval.tv_nsec > 0 && cur.it_interval.tv_nsec < tgt) {
+                    nx.it_value.tv_nsec = tgt; nx.it_interval.tv_nsec = tgt;
+                    if (timerfd_settime(fd, 0, &nx, nullptr) == 0)
+                        LOG(INFO) << "Clamped Bosch BSX4 timerfd fd=" << fd << " to " << (tgt / 1000000LL) << " ms";
+                }
+            }
+        }
+    }
+    closedir(d);
+}
+
 Return<Result> Sensors::activate(
         int32_t sensor_handle, bool enabled) {
-    return ResultFromStatus(
-            mSensorDevice->activate(
-                reinterpret_cast<sensors_poll_device_t *>(mSensorDevice),
-                sensor_handle,
-                enabled));
+    status_t st = mSensorDevice->activate(reinterpret_cast<sensors_poll_device_t *>(mSensorDevice), sensor_handle, enabled);
+    if (st == OK) { std::lock_guard<std::mutex> lk(mRateLock); mActive[sensor_handle] = enabled; clampBoschTimerfd(); }
+    return ResultFromStatus(st);
 }
 
 Return<void> Sensors::poll(int32_t maxCount, poll_cb _hidl_cb) {
@@ -235,13 +296,9 @@ Return<Result> Sensors::batch(
         int32_t sensor_handle,
         int64_t sampling_period_ns,
         int64_t max_report_latency_ns) {
-    return ResultFromStatus(
-            mSensorDevice->batch(
-                mSensorDevice,
-                sensor_handle,
-                0, /*flags*/
-                sampling_period_ns,
-                max_report_latency_ns));
+    status_t st = mSensorDevice->batch(mSensorDevice, sensor_handle, 0, sampling_period_ns, max_report_latency_ns);
+    if (st == OK) { std::lock_guard<std::mutex> lk(mRateLock); mPeriods[sensor_handle] = sampling_period_ns; clampBoschTimerfd(); }
+    return ResultFromStatus(st);
 }
 
 Return<Result> Sensors::flush(int32_t sensor_handle) {

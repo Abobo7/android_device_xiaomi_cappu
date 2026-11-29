@@ -21,6 +21,7 @@
 #include <android-base/macros.h>
 #include <android/hardware/sensors/1.0/ISensors.h>
 #include <hardware/sensors.h>
+#include <map>
 #include <mutex>
 
 namespace android {
@@ -68,6 +69,11 @@ private:
     sensors_module_t *mSensorModule;
     sensors_poll_device_1_t *mSensorDevice;
     std::mutex mPollLock;
+    mutable std::mutex mRateLock;
+    std::map<int32_t, int32_t> mTypes;
+    std::map<int32_t, bool> mActive;
+    std::map<int32_t, int64_t> mPeriods;
+    void clampBoschTimerfd() const;
 
     int getHalDeviceVersion() const;
 
