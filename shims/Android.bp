@@ -11,12 +11,7 @@ cc_library_shared {
         "libutils",
     ],
     header_libs: [
-        "libarect_headers",
         "libhardware_headers",
-        "libmath_headers",
-        "libnativebase_headers",
-        "libnativewindow_headers",
-        "libui_headers",
     ],
     cflags: [
         "-fno-exceptions",
