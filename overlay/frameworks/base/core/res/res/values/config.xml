@@ -24,6 +24,7 @@
     <!-- Wi-Fi dual-band 802.11ac (Broadcom BCM4356) -->
     <bool translatable="false" name="config_wifi_dual_band_support">true</bool>
     <bool translatable="false" name="config_wifi_background_scan_support">true</bool>
+    <string translatable="false" name="config_wifi_tcp_buffers">524288,1048576,8388608,524288,1048576,8388608</string>
 
     <!-- Power profile & Dreams -->
     <bool name="config_dreamsSupported">true</bool>

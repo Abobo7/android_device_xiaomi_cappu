@@ -38,3 +38,7 @@ dalvik.vm.heapsize=512m
 dalvik.vm.heaptargetutilization=0.6
 dalvik.vm.heapminfree=8m
 dalvik.vm.heapmaxfree=16m
+
+# Wi-Fi 5 (BCM4356 2x2 802.11ac) Initial TCP Receive Window
+net.tcp.default_init_rwnd=60
+net.tcp.buffersize.wifi=524288,1048576,8388608,524288,1048576,8388608
