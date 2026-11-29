@@ -53,8 +53,8 @@
 /(vendor|system/vendor)/bin/pvrsrvctl       u:object_r:pvrsrvctl_exec:s0
 /(vendor|system/vendor)/bin/nvram_daemon    u:object_r:nvram_daemon_exec:s0
 /(vendor|system/vendor)/bin/nvram_agent_binder u:object_r:nvram_daemon_exec:s0
-/(vendor|system/vendor)/bin/kisd            u:object_r:mtk_sec_daemon_exec:s0
-/(vendor|system/vendor)/bin/rpmb_svc        u:object_r:mtk_sec_daemon_exec:s0
+/(vendor|system/vendor)/bin/kisd            u:object_r:tee_exec:s0
+/(vendor|system/vendor)/bin/rpmb_svc        u:object_r:tee_exec:s0
 /(vendor|system/vendor)/bin/pq              u:object_r:pq_daemon_exec:s0
 /(vendor|system/vendor)/bin/aal             u:object_r:pq_daemon_exec:s0
 /(vendor|system/vendor)/bin/guiext-server   u:object_r:pq_daemon_exec:s0

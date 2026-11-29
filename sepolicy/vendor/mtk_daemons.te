@@ -24,14 +24,11 @@ allow nvram_daemon vendor_shell_exec:file rx_file_perms;
 allow nvram_daemon vendor_toolbox_exec:file rx_file_perms;
 
 # MTK TrustZone / RPMB daemons (kisd, rpmb_svc)
-type mtk_sec_daemon, domain;
-type mtk_sec_daemon_exec, exec_type, vendor_file_type, file_type;
-init_daemon_domain(mtk_sec_daemon)
-allow mtk_sec_daemon tee_device:chr_file rw_file_perms;
-allow mtk_sec_daemon block_device:dir r_dir_perms;
-allow mtk_sec_daemon nvram_block_device:blk_file rw_file_perms;
-allow mtk_sec_daemon cappu_nvdata_file:dir create_dir_perms;
-allow mtk_sec_daemon cappu_nvdata_file:file create_file_perms;
+allow tee tee_device:chr_file rw_file_perms;
+allow tee block_device:dir r_dir_perms;
+allow tee nvram_block_device:blk_file rw_file_perms;
+allow tee cappu_nvdata_file:dir create_dir_perms;
+allow tee cappu_nvdata_file:file create_file_perms;
 
 # MTK Display Picture Quality & GUIExt daemons (pq, aal, guiext-server)
 type pq_daemon, domain;
@@ -93,19 +90,19 @@ allow nvram_daemon nvram_block_device:chr_file rw_file_perms;
 allow nvram_daemon kmsg_device:chr_file { getattr open write };
 allow nvram_daemon system_data_file:lnk_file r_file_perms;
 
-set_prop(mtk_sec_daemon, vendor_default_prop)
-allow mtk_sec_daemon self:capability { setuid sys_rawio };
-allow mtk_sec_daemon sysfs:dir r_dir_perms;
-allow mtk_sec_daemon sysfs:file r_file_perms;
+set_prop(tee, vendor_default_prop)
+allow tee self:capability { setuid sys_rawio };
+allow tee sysfs:dir r_dir_perms;
+allow tee sysfs:file r_file_perms;
 
 set_prop(sensors_daemon, vendor_default_prop)
 
 allow thermal_daemon vendor_data_file:dir create_dir_perms;
 allow thermal_daemon vendor_data_file:file create_file_perms;
 allow thermal_daemon self:capability { chown fowner };
-allowxperm mtk_sec_daemon nvram_block_device:blk_file ioctl { 0xb300-0xb3ff };
+allowxperm tee nvram_block_device:blk_file ioctl { 0xb300-0xb3ff };
 set_prop(nvram_daemon, system_prop)
-set_prop(mtk_sec_daemon, system_prop)
+set_prop(tee, system_prop)
 dontaudit nvram_daemon shell_exec:file { execute read open getattr };
 dontaudit sensors_daemon ctl_start_prop:property_service set;
 allow cappu_btmac bluetooth_efs_file:dir create_dir_perms;
