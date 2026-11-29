@@ -37,7 +37,7 @@ on late-fs
 
 on post-fs
     restorecon_recursive /nvdata /persist /protect_f /protect_s
-    chcon u:object_r:cgroup:s0 /dev/stune /dev/stune/foreground /dev/stune/background /dev/stune/top-app /dev/stune/rt /dev/stune/tasks /dev/stune/foreground/tasks /dev/stune/background/tasks /dev/stune/top-app/tasks /dev/stune/rt/tasks /dev/blkio /dev/blkio/background /dev/blkio/tasks /dev/blkio/background/tasks
+    restorecon_recursive /dev/stune /dev/blkio
     chown system system /proc/bootprof
     chown root system /proc/mtprof/cputime
     chown root system /proc/mtprof/reboot_pid
@@ -493,7 +493,7 @@ on boot
     chmod 0220 /sys/devices/system/cpu/cpu4/cpufreq/interactive/boostpulse
     chown system system /sys/devices/soc/11007000.i2c/i2c-4/4-0038/wakeup_mode
     chmod 0664 /sys/devices/soc/11007000.i2c/i2c-4/4-0038/wakeup_mode
-    chcon -R u:object_r:gpu_device:s0 /dev/dri
+    restorecon_recursive /dev/dri
 
 on property:sys.boot_completed=1
     write /d/dispsys "lowpower:0,0"
@@ -539,4 +539,4 @@ on property:sys.boot_completed=1
     write /proc/sys/net/ipv4/tcp_fastopen 3
     write /proc/sys/net/ipv4/tcp_mtu_probing 1
     write /proc/sys/net/ipv4/tcp_slow_start_after_idle 0
-    chcon -R u:object_r:gpu_device:s0 /dev/dri
+    restorecon_recursive /dev/dri
