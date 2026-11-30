@@ -323,7 +323,7 @@ static void power_init(struct power_module *module) {
         g_interactive = true;
         restore_screen_on_topology_locked();
         set_gpu_boost_locked(0);
-        sysfs_write_quiet(FT5X46_WAKEUP_MODE, "1");
+        sysfs_write_quiet(FT5X46_WAKEUP_MODE, "0");
 
         if (pthread_create(&g_worker_thread, NULL, power_boost_worker, NULL) == 0) {
             pthread_detach(g_worker_thread);
@@ -355,20 +355,21 @@ static void power_set_interactive(struct power_module *module, int on) {
         close_boostpulse_fds_locked();
         apply_cluster_ceilings_locked();
 
-        sysfs_write_quiet("/dev/cpuset/top-app/cpus", "0-1");
-        sysfs_write_quiet("/dev/cpuset/foreground/cpus", "0-1");
-        sysfs_write_quiet("/dev/cpuset/system-background/cpus", "0-1");
-        sysfs_write_quiet("/dev/cpuset/background/cpus", "0-1");
-        sysfs_write_quiet("/dev/cpuset/restricted/cpus", "0-1");
+        sysfs_write_quiet("/dev/cpuset/top-app/cpus", "0");
+        sysfs_write_quiet("/dev/cpuset/foreground/cpus", "0");
+        sysfs_write_quiet("/dev/cpuset/system-background/cpus", "0");
+        sysfs_write_quiet("/dev/cpuset/background/cpus", "0");
+        sysfs_write_quiet("/dev/cpuset/restricted/cpus", "0");
 
         sysfs_write_quiet(HPS_RUSH_BOOST, "0");
         sysfs_write_quiet(HPS_INPUT_BOOST, "0");
         sysfs_write_quiet(HPS_BASE_PERF, "1 0");
-        sysfs_write_quiet(HPS_LIMIT_POWER, "2 0");
+        sysfs_write_quiet(HPS_LIMIT_POWER, "1 0");
         sysfs_write(HPS_ENABLED, "1");
+        sysfs_write_quiet("/sys/devices/system/cpu/cpu1/online", "0");
 
         pthread_cond_signal(&g_cond);
-        ALOGI("setInteractive(0): HPS screen-off hotplug active (cpu0-1<=1105MHz, cpu2-5 offline)");
+        ALOGI("setInteractive(0): single-core deep-idle & SPM suspend ready (cpu0 507-1105MHz, cpu1-5 offline)");
     } else {
         restore_screen_on_topology_locked();
         if (!g_low_power) {
