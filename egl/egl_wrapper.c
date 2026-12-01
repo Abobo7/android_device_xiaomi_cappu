@@ -5,6 +5,16 @@
 #endif
 extern void* dlopen(const char*, int);
 extern void* dlsym(void*, const char*);
+extern int __android_log_print(int prio, const char* tag, const char* fmt, ...);
+typedef void* EGLDisplay;
+typedef void* EGLConfig;
+typedef unsigned int EGLBoolean;
+typedef int EGLint;
+#define EGL_SURFACE_TYPE 0x3033
+#define EGL_PBUFFER_BIT 0x0001
+#define EGL_SAMPLE_BUFFERS 0x3032
+#define EGL_SAMPLES 0x3031
+#define EGL_NONE 0x3038
 #define RTLD_NOW 2
 #define RTLD_GLOBAL 0x00100
 #define RTLD_LOCAL 0
@@ -57,7 +67,6 @@ __attribute__((constructor)) static void init_table(void) {
 __asm__(
     ".globl eglBindAPI\n\t.type eglBindAPI, %function\neglBindAPI:\n\tadrp x16, g_egl_tbl+0\n\tldr x16, [x16, :lo12:g_egl_tbl+0]\n\tbr x16\n"
     ".globl eglBindTexImage\n\t.type eglBindTexImage, %function\neglBindTexImage:\n\tadrp x16, g_egl_tbl+8\n\tldr x16, [x16, :lo12:g_egl_tbl+8]\n\tbr x16\n"
-    ".globl eglChooseConfig\n\t.type eglChooseConfig, %function\neglChooseConfig:\n\tadrp x16, g_egl_tbl+16\n\tldr x16, [x16, :lo12:g_egl_tbl+16]\n\tbr x16\n"
     ".globl eglCopyBuffers\n\t.type eglCopyBuffers, %function\neglCopyBuffers:\n\tadrp x16, g_egl_tbl+24\n\tldr x16, [x16, :lo12:g_egl_tbl+24]\n\tbr x16\n"
     ".globl eglCreateContext\n\t.type eglCreateContext, %function\neglCreateContext:\n\tadrp x16, g_egl_tbl+32\n\tldr x16, [x16, :lo12:g_egl_tbl+32]\n\tbr x16\n"
     ".globl eglCreatePbufferFromClientBuffer\n\t.type eglCreatePbufferFromClientBuffer, %function\neglCreatePbufferFromClientBuffer:\n\tadrp x16, g_egl_tbl+40\n\tldr x16, [x16, :lo12:g_egl_tbl+40]\n\tbr x16\n"
@@ -94,7 +103,6 @@ __asm__(
     ".arm\n"
     ".globl eglBindAPI\n\t.type eglBindAPI, %function\neglBindAPI:\n\tldr ip, 1f\n0:\tadd ip, pc, ip\n\tldr ip, [ip, #0]\n\tbx ip\n1:\t.word g_egl_tbl - (0b + 8)\n"
     ".globl eglBindTexImage\n\t.type eglBindTexImage, %function\neglBindTexImage:\n\tldr ip, 1f\n0:\tadd ip, pc, ip\n\tldr ip, [ip, #4]\n\tbx ip\n1:\t.word g_egl_tbl - (0b + 8)\n"
-    ".globl eglChooseConfig\n\t.type eglChooseConfig, %function\neglChooseConfig:\n\tldr ip, 1f\n0:\tadd ip, pc, ip\n\tldr ip, [ip, #8]\n\tbx ip\n1:\t.word g_egl_tbl - (0b + 8)\n"
     ".globl eglCopyBuffers\n\t.type eglCopyBuffers, %function\neglCopyBuffers:\n\tldr ip, 1f\n0:\tadd ip, pc, ip\n\tldr ip, [ip, #12]\n\tbx ip\n1:\t.word g_egl_tbl - (0b + 8)\n"
     ".globl eglCreateContext\n\t.type eglCreateContext, %function\neglCreateContext:\n\tldr ip, 1f\n0:\tadd ip, pc, ip\n\tldr ip, [ip, #16]\n\tbx ip\n1:\t.word g_egl_tbl - (0b + 8)\n"
     ".globl eglCreatePbufferFromClientBuffer\n\t.type eglCreatePbufferFromClientBuffer, %function\neglCreatePbufferFromClientBuffer:\n\tldr ip, 1f\n0:\tadd ip, pc, ip\n\tldr ip, [ip, #20]\n\tbx ip\n1:\t.word g_egl_tbl - (0b + 8)\n"
@@ -158,4 +166,72 @@ void* eglGetProcAddress(const char* procname) {
         }
     }
     return real_gpa ? real_gpa(procname) : 0;
+}
+
+/*
+ * PowerVR Rogue GX6250 (libEGL_mtk.so / libIMGegl.so) exposes 2x/4x/8x MSAA
+ * only on EGL_WINDOW_BIT configs (surf=0x404), while EGL_PBUFFER_BIT configs
+ * (surf=0x405) are single-sample (EGL_SAMPLES=0). Engines such as Flutter
+ * Impeller OpenGLES query 4x MSAA on EGL_WINDOW_BIT (which succeeds) and then
+ * reuse the same descriptor with EGL_PBUFFER_BIT without resetting MSAA,
+ * causing eglChooseConfig to return 0 configs and crashing on null deref.
+ * When an EGL_PBUFFER_BIT request with MSAA returns 0 configs, transparently
+ * retry with EGL_SAMPLE_BUFFERS / EGL_SAMPLES stripped.
+ */
+__attribute__((visibility("default")))
+EGLBoolean eglChooseConfig(EGLDisplay dpy, const EGLint* attrib_list,
+                           EGLConfig* configs, EGLint config_size,
+                           EGLint* num_config) {
+    typedef EGLBoolean (*pfn_eglChooseConfig)(EGLDisplay, const EGLint*, EGLConfig*, EGLint, EGLint*);
+    pfn_eglChooseConfig real_choose = (pfn_eglChooseConfig)g_egl_tbl[2];
+    if (!real_choose) return 0;
+
+    EGLBoolean ret = real_choose(dpy, attrib_list, configs, config_size, num_config);
+    if (ret && num_config && *num_config > 0) {
+        return ret;
+    }
+    if (!attrib_list || !num_config) {
+        return ret;
+    }
+
+    int wants_pbuffer = 0;
+    int wants_msaa = 0;
+    int count = 0;
+    while (count < 120 && attrib_list[count] != EGL_NONE) {
+        EGLint k = attrib_list[count];
+        EGLint v = attrib_list[count + 1];
+        if (k == EGL_SURFACE_TYPE && (v & EGL_PBUFFER_BIT)) {
+            wants_pbuffer = 1;
+        } else if ((k == EGL_SAMPLE_BUFFERS || k == EGL_SAMPLES) && v > 0) {
+            wants_msaa = 1;
+        }
+        count += 2;
+    }
+
+    if (!wants_pbuffer || !wants_msaa || attrib_list[count] != EGL_NONE) {
+        return ret;
+    }
+
+    EGLint stripped[128];
+    int out = 0;
+    for (int i = 0; i < count; i += 2) {
+        EGLint k = attrib_list[i];
+        if (k == EGL_SAMPLE_BUFFERS || k == EGL_SAMPLES) {
+            continue;
+        }
+        stripped[out++] = k;
+        stripped[out++] = attrib_list[i + 1];
+    }
+    stripped[out] = EGL_NONE;
+
+    ret = real_choose(dpy, stripped, configs, config_size, num_config);
+    if (ret && *num_config > 0) {
+        static volatile int s_logged = 0;
+        if (!__atomic_exchange_n(&s_logged, 1, __ATOMIC_RELAXED)) {
+            __android_log_print(4, "EGLWrapperCappu",
+                "Fallback matched %d single-sample EGL_PBUFFER_BIT config(s) for MSAA offscreen query",
+                (int)(*num_config));
+        }
+    }
+    return ret;
 }
