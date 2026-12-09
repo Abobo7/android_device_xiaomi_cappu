@@ -75,6 +75,12 @@ TARGET_LD_SHIM_LIBS :=     /system/vendor/lib/libsrv_um.so|libshim_cappu.so     
 USE_XML_AUDIO_POLICY_CONF := 1
 MALLOC_SVELTE := true
 
+# System-as-root: the root filesystem is the read-only system image, so every
+# fstab mount point outside the standard Android layout must exist in it.
+# Without these folders nvdata/persist/protect_* silently fail to mount,
+# nvram_daemon exits, service.nvram_init is never set and the boot hangs.
+BOARD_ROOT_EXTRA_FOLDERS := nvdata persist protect_f protect_s cust
+
 BOARD_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/vendor
 BOARD_PLAT_PRIVATE_SEPOLICY_DIR += $(DEVICE_PATH)/sepolicy/private
 

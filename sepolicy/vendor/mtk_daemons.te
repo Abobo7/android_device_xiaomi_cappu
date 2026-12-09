@@ -109,3 +109,7 @@ allow cappu_btmac bluetooth_efs_file:dir create_dir_perms;
 allow cappu_btmac bluetooth_efs_file:file create_file_perms;
 
 set_prop(cappu_btmac, bluetooth_prop)
+
+# System-as-root mount points (BOARD_ROOT_EXTRA_FOLDERS) are labeled
+# cappu_nvdata_file by file_contexts; init must be able to mount over them.
+allow init cappu_nvdata_file:dir mounton;
