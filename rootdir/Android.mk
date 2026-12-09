@@ -69,3 +69,11 @@ include $(BUILD_SYSTEM)/base_rules.mk
 $(LOCAL_BUILT_MODULE):
 	@mkdir -p $(dir $@)
 	@touch $@
+
+include $(CLEAR_VARS)
+LOCAL_MODULE       := init.cappu.nvram.rc
+LOCAL_MODULE_TAGS  := optional
+LOCAL_MODULE_CLASS := ETC
+LOCAL_SRC_FILES    := etc/init.cappu.nvram.rc
+LOCAL_MODULE_PATH  := $(TARGET_OUT_ETC)/init
+include $(BUILD_PREBUILT)
