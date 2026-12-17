@@ -50,6 +50,7 @@
 /protect_f(/.*)?                            u:object_r:cappu_nvdata_file:s0
 /protect_s(/.*)?                            u:object_r:cappu_nvdata_file:s0
 /(vendor|system/vendor)/bin/hw/android\.hardware\.sensors@1\.0-service\.cappu u:object_r:hal_sensors_default_exec:s0
+/(vendor|system/vendor)/bin/hw/vendor\.lineage\.livedisplay@2\.0-service\.cappu u:object_r:hal_lineage_livedisplay_cappu_exec:s0
 /(vendor|system/vendor)/bin/pvrsrvctl       u:object_r:pvrsrvctl_exec:s0
 /(vendor|system/vendor)/bin/nvram_daemon    u:object_r:nvram_daemon_exec:s0
 /(vendor|system/vendor)/bin/nvram_agent_binder u:object_r:nvram_daemon_exec:s0

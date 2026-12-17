@@ -1,0 +1,18 @@
+cc_binary {
+    name: "vendor.lineage.livedisplay@2.0-service.cappu",
+    defaults: ["hidl_defaults"],
+    relative_install_path: "hw",
+    init_rc: ["vendor.lineage.livedisplay@2.0-service.cappu.rc"],
+    vendor: true,
+    srcs: [
+        "DisplayColorCalibration.cpp",
+        "service.cpp",
+    ],
+    shared_libs: [
+        "libbase",
+        "libhidlbase",
+        "libhidltransport",
+        "libutils",
+        "vendor.lineage.livedisplay@2.0",
+    ],
+}
