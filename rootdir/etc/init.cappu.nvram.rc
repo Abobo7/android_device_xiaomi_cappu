@@ -1,0 +1,6 @@
+# Legacy MediaTek blobs (nvram_daemon, libnvram) still open /data/nvram/*.
+# Android 10 denies vendor_init write access to the /data root
+# (vendor_init -> system_data_file:dir write), so this symlink has to be
+# created by init from a system-side rc file.
+on post-fs-data
+    symlink /nvdata /data/nvram
